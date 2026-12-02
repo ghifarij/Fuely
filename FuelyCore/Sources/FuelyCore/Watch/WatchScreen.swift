@@ -35,14 +35,19 @@ public struct WatchProgress: Sendable, Hashable {
         goalML > 0 ? Double(totalML) / Double(goalML) : 0
     }
 
-    /// Under the amount in the ring: "1.2 / 2.4 L" (litres rounded down, like the widgets, G1).
+    /// Large in the ring's centre: "1.2 L" (litres rounded down, like the widgets, G1).
     public var totalText: String {
-        "\(FuelyFormat.compactLitres(totalML)) / \(FuelyFormat.compactLitres(goalML)) L"
+        "\(FuelyFormat.compactLitres(totalML)) L"
     }
 
-    /// VoiceOver value of the ring: "1.2 liters of 2.4 liters, 50 percent".
+    /// Under the total in the ring: "of 2.4 L".
+    public var goalText: String {
+        "of \(FuelyFormat.compactLitres(goalML)) L"
+    }
+
+    /// VoiceOver value of the ring, read like its centre: "1.2 of 2.4 liters today, 50 percent".
     public var accessibilityValue: String {
-        "\(FuelyFormat.waterSpoken(totalML)) of \(FuelyFormat.waterSpoken(goalML)), "
+        "\(FuelyFormat.compactLitres(totalML)) of \(FuelyFormat.compactLitres(goalML)) liters today, "
             + "\(FuelyFormat.percentValue(fraction)) percent"
     }
 }
@@ -73,19 +78,37 @@ public enum WatchHealthAccess: Sendable, Hashable {
 
 /// The watch app's text (English only).
 public enum WatchCopy {
-    public static let logTitle = "Log"
-    public static let undoTitle = "Undo"
+    public static let mainTitle = "Water"
     public static let ringLabel = "Water today"
-    public static let amountLabel = "Amount"
-    public static let amountHint = "Turn the Digital Crown to change the amount."
+    public static let undoTitle = "Undo"
 
-    /// The big button's VoiceOver label.
-    public static func buttonLabel(_ button: WatchLogButton, amountML: Int) -> String {
-        switch button {
-        case .log: "Log \(FuelyFormat.waterSpoken(amountML)) of water"
-        case .undo: "Undo \(FuelyFormat.waterSpoken(amountML)) of water"
-        }
-    }
+    /// The bottom toolbar after a log (with a ✓ symbol before it): "400 ml · Undo".
+    public static func undoBarTitle(_ ml: Int) -> String { "\(ml) ml · \(undoTitle)" }
+
+    /// VoiceOver label of that toolbar item: "Logged 400 milliliters. Undo".
+    public static func undoLabel(_ ml: Int) -> String { "\(loggedAnnouncement(ml)). \(undoTitle)" }
+
+    /// Announced by VoiceOver after a log: "Logged 400 milliliters".
+    public static func loggedAnnouncement(_ ml: Int) -> String { "Logged \(FuelyFormat.waterSpoken(ml))" }
+
+    // MARK: Presets and the Custom editor (AW2, AW3)
+
+    /// A preset's unit, under its number ("250" / "ml").
+    public static let unit = "ml"
+    /// VoiceOver label of a preset: "Log 250 milliliters".
+    public static func presetLabel(_ ml: Int) -> String { "Log \(FuelyFormat.waterSpoken(ml))" }
+
+    /// The button under the ring that opens the crown editor.
+    public static let customTitle = "Custom"
+    public static let customLabel = "Custom amount"
+
+    /// The editor's title, its amount's VoiceOver label and hint, and its Log button.
+    public static let editorTitle = "Custom"
+    public static let amountLabel = "Amount"
+    public static let editorHint = "Turn the Digital Crown to change the amount."
+    public static let logTitle = "Log"
+    /// VoiceOver label of the editor's Log button: "Log 400 milliliters".
+    public static func editorLogLabel(_ ml: Int) -> String { presetLabel(ml) }
 
     /// What the screen says instead of logging (AW7); nil when logging works.
     public static func accessMessage(_ access: WatchHealthAccess) -> (title: String, body: String)? {

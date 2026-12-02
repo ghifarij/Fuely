@@ -17,13 +17,24 @@ enum WatchColor {
 }
 
 extension View {
-    /// The big Log / Undo button: Liquid Glass on watchOS 26+, a filled button before (AW9).
+    /// The editor's big Log button: Liquid Glass on watchOS 26+, a filled button before (AW9).
     @ViewBuilder
     func watchProminentButton(tint: Color) -> some View {
         if #available(watchOS 26, *) {
             buttonStyle(.glassProminent).tint(tint)
         } else {
             buttonStyle(.borderedProminent).tint(tint)
+        }
+    }
+
+    /// The Custom button and the preset tiles: Liquid Glass on watchOS 26+, the standard bordered
+    /// platter before (AW9).
+    @ViewBuilder
+    func watchTileButton(shape: ButtonBorderShape) -> some View {
+        if #available(watchOS 26, *) {
+            buttonStyle(.glass).buttonBorderShape(shape)
+        } else {
+            buttonStyle(.bordered).buttonBorderShape(shape)
         }
     }
 }

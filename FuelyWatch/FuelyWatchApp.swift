@@ -2,12 +2,12 @@ import FuelyCore
 import SwiftUI
 import WatchKit
 
-/// Fuely on Apple Watch (DECISIONS §12): water logging only, one screen.
+/// Fuely on Apple Watch (DECISIONS §12): water logging only.
 @main
 struct FuelyWatchApp: App {
     @State private var model: WatchModel
     /// The next `.active` is an open of the app (launch or back from the background), not a
-    /// wrist raise: the amount resets then (AW3).
+    /// wrist raise: the app then returns to the main screen, scrolled to the top (AW2).
     @State private var opensFresh = true
     @Environment(\.scenePhase) private var scenePhase
 
@@ -15,7 +15,8 @@ struct FuelyWatchApp: App {
         #if DEBUG
         if let demo = WatchDemo.current {
             let model = WatchModel(health: demo.health, cache: WatchContextCache(defaults: nil),
-                                   haptics: { WatchHaptics.play($0) })
+                                   haptics: { WatchHaptics.play($0) },
+                                   announce: { AccessibilityNotification.Announcement($0).post() })
             model.apply(demo.context)
             _model = State(initialValue: model)
             demo.start(model)
@@ -24,7 +25,8 @@ struct FuelyWatchApp: App {
         #endif
         let health: (any WatchWaterHealth)? = LiveHealthKitClient.isAvailable ? LiveHealthKitClient() : nil
         let model = WatchModel(health: health, cache: WatchContextCache(defaults: .standard),
-                               haptics: { WatchHaptics.play($0) })
+                               haptics: { WatchHaptics.play($0) },
+                                   announce: { AccessibilityNotification.Announcement($0).post() })
         _model = State(initialValue: model)
         WatchPhoneConnector.shared.start(model: model)
     }

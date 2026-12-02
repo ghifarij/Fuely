@@ -1,6 +1,6 @@
 import Foundation
 
-/// The amount picked with the Digital Crown on the watch (DECISIONS AW2, AW3): 50 ml steps from
+/// The amount picked with the Digital Crown in the watch's Custom editor (DECISIONS AW3): 50 ml steps from
 /// 50 to 1000 ml (the widget picker range, W5b). It stops at the ends and never wraps.
 public struct CrownAmount: Sendable, Hashable {
     public static let rangeML: ClosedRange<Int> = SettingsLimits.widgetDraftML

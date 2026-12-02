@@ -4,14 +4,22 @@ import FuelyCore
 
 /// Fake states for simulator screenshots (Debug builds only; never touches HealthKit, and the iPhone only
 /// with `-FuelyWatchDemoPhone`).
-/// Launch with `-FuelyWatchDemoState empty|partial|over|undo|undone|denied|unavailable|permission`,
-/// optionally `-FuelyWatchDemoAmount <ml>` for the crown's starting amount and `-FuelyWatchDemoPhone YES`
-/// to also start WatchConnectivity (a paired-simulator smoke test of the context and the nudges).
+/// Launch with `-FuelyWatchDemoState empty|partial|over|scrolled|undo|logged|undone|editor|denied|unavailable|permission`,
+/// optionally `-FuelyWatchDemoAmount <ml>` for the iPhone's default amount (where the crown editor
+/// starts) and `-FuelyWatchDemoPhone YES` to also start WatchConnectivity (a paired-simulator smoke
+/// test of the context and the nudges).
 struct WatchDemo {
     enum State: String {
         case empty, partial, over, undo, denied, unavailable, permission
         /// Logs one drink, then undoes it (both nudges).
         case undone
+        /// The main screen scrolled down to the presets.
+        case scrolled
+        /// Scrolled to the presets after tapping 400: the tile's checkmark and "✓ 400 ml · Undo"
+        /// (held on screen, like `undo`).
+        case logged
+        /// The Custom crown editor pushed.
+        case editor
     }
 
     let state: State
@@ -33,7 +41,7 @@ struct WatchDemo {
     var health: (any WatchWaterHealth)? {
         switch state {
         case .empty: DemoWatchHealth(access: .allowed, loggedML: 0)
-        case .partial, .undo, .undone: DemoWatchHealth(access: .allowed, loggedML: 1200)
+        case .partial, .undo, .logged, .undone, .scrolled, .editor: DemoWatchHealth(access: .allowed, loggedML: 1200)
         case .over: DemoWatchHealth(access: .allowed, loggedML: 3100)
         case .denied: DemoWatchHealth(access: .denied, loggedML: 0)
         case .permission: DemoWatchHealth(access: .notDetermined, loggedML: 0)
@@ -46,14 +54,44 @@ struct WatchDemo {
                      defaultAmountML: amountML ?? WatchContext.fallback.defaultAmountML)
     }
 
-    /// Runs after the model exists: `undo` logs one drink so Undo shows; `undone` then undoes it.
+    /// Runs after the model exists: `undo` logs one drink (a 250 ml preset) so Undo shows; `undone`
+    /// then undoes it; `logged` taps the 400 preset; `scrolled` scrolls to the presets; `editor` pushes
+    /// the Custom editor. `undo` and `logged` keep their feedback on screen for the screenshot.
     @MainActor
     func start(_ model: WatchModel) {
         if connectsPhone { WatchPhoneConnector.shared.start(model: model) }
-        guard state == .undo || state == .undone else { return }
+        switch state {
+        case .scrolled:
+            Task {
+                try? await Task.sleep(for: .seconds(1))
+                model.scroll(to: .presets)
+            }
+            return
+        case .editor:
+            Task {
+                try? await Task.sleep(for: .seconds(1))
+                model.path = [.custom]
+            }
+            return
+        case .logged:
+            model.demoHoldsFeedback = true
+            Task {
+                try? await Task.sleep(for: .seconds(1))
+                model.scroll(to: .presets)
+                try? await Task.sleep(for: .seconds(1))
+                model.logPreset(400)
+            }
+            return
+        case .undo:
+            model.demoHoldsFeedback = true
+        case .undone:
+            break
+        default:
+            return
+        }
         Task {
             try? await Task.sleep(for: .seconds(1))
-            await model.log()
+            await model.log(amountML: 250)
             guard state == .undone, case .undo(let id) = model.button else { return }
             try? await Task.sleep(for: .seconds(2))
             await model.undo(entryID: id)

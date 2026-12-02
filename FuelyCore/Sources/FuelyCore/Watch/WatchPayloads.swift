@@ -23,7 +23,7 @@ public enum WatchPayloadKey {
 public struct WatchWaterMessage: Codable, Sendable, Hashable {
     public static let type = "fuely.water"
     public static let schemaVersion = 1
-    /// Amounts a message may carry: the Crown range (AW2).
+    /// Amounts a message may carry: the Crown range (AW3).
     public static let amountRangeML = CrownAmount.rangeML
 
     public enum Kind: String, Codable, Sendable, Hashable {

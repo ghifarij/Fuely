@@ -78,13 +78,13 @@ import Testing
     let loggedAt = Date(timeIntervalSince1970: 1_800_000_000)
     let entryID = UUID()
 
-    @Test func lastsFiveSeconds() {
+    @Test func lastsThreeSeconds() {
         let window = WatchUndoWindow(entryID: entryID, loggedAt: loggedAt)
-        #expect(WatchUndoWindow.duration == 5)
-        #expect(window.expiresAt == loggedAt.addingTimeInterval(5))
+        #expect(WatchUndoWindow.duration == 3)
+        #expect(window.expiresAt == loggedAt.addingTimeInterval(3))
         #expect(window.isOpen(at: loggedAt))
-        #expect(window.isOpen(at: loggedAt.addingTimeInterval(4.9)))
-        #expect(!window.isOpen(at: loggedAt.addingTimeInterval(5)))
+        #expect(window.isOpen(at: loggedAt.addingTimeInterval(2.9)))
+        #expect(!window.isOpen(at: loggedAt.addingTimeInterval(3)))
         #expect(!window.isOpen(at: loggedAt.addingTimeInterval(60)))
     }
 
@@ -96,8 +96,8 @@ import Testing
 
     @Test func remainingCountsDownAndStopsAtZero() {
         let window = WatchUndoWindow(entryID: entryID, loggedAt: loggedAt)
-        #expect(window.remaining(at: loggedAt) == 5)
-        #expect(window.remaining(at: loggedAt.addingTimeInterval(2)) == 3)
+        #expect(window.remaining(at: loggedAt) == 3)
+        #expect(window.remaining(at: loggedAt.addingTimeInterval(2)) == 1)
         #expect(window.remaining(at: loggedAt.addingTimeInterval(9)) == 0)
         #expect(window.remaining(at: loggedAt.addingTimeInterval(-3)) == 0)
     }
@@ -105,7 +105,7 @@ import Testing
     @Test func buttonIsUndoInsideTheWindowElseLog() {
         let window = WatchUndoWindow(entryID: entryID, loggedAt: loggedAt)
         #expect(WatchUndoWindow.button(for: window, at: loggedAt.addingTimeInterval(1)) == .undo(entryID))
-        #expect(WatchUndoWindow.button(for: window, at: loggedAt.addingTimeInterval(5)) == .log)
+        #expect(WatchUndoWindow.button(for: window, at: loggedAt.addingTimeInterval(3)) == .log)
         #expect(WatchUndoWindow.button(for: nil, at: loggedAt) == .log)
     }
 }

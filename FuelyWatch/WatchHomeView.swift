@@ -1,9 +1,11 @@
 import FuelyCore
 import SwiftUI
 
-/// The watch's one screen (DECISIONS AW2, AW7, AW9): the ring with the crown amount inside, one big
-/// Log button (Undo for 5 s after logging). No scrolling; the ring shrinks to fit the text size.
-/// Without Health access, an explanation replaces it.
+/// The watch's main screen (DECISIONS AW2, AW3, AW7, AW9), like Apple's Timers app: one scrolling
+/// page with today's ring on top, a full-width Custom button (pushes the crown editor) and the six
+/// presets in two columns, each logging at once. After a log, "✓ 250 ml · Undo" shows in the bottom
+/// toolbar for 3 s and the tapped preset shows a checkmark for ~1 s; the page doesn't scroll. It opens
+/// scrolled to the top. Without Health access, an explanation replaces it.
 struct WatchHomeView: View {
     @Environment(WatchModel.self) private var model
 
@@ -12,7 +14,7 @@ struct WatchHomeView: View {
             if let message = WatchCopy.accessMessage(model.access) {
                 WatchAccessView(title: message.title, message: message.body)
             } else {
-                WatchLogScreen()
+                WatchMainScreen()
             }
         }
         .fontDesign(.rounded)
@@ -20,26 +22,56 @@ struct WatchHomeView: View {
     }
 }
 
-private struct WatchLogScreen: View {
+private struct WatchMainScreen: View {
     @Environment(WatchModel.self) private var model
-    @FocusState private var crownFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
+    /// Room kept under the ring on the first screen for the Custom button and the spacing.
+    @ScaledMetric(relativeTo: .headline) private var customRowHeight: CGFloat = 50
 
     var body: some View {
         @Bindable var model = model
-        VStack(spacing: 8) {
-            ring
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .focusable()
-                .focused($crownFocused)
-                .focusEffectDisabled()
-                .digitalCrownRotation($model.crownValue, from: WatchModel.crownRange.lowerBound,
-                                      through: WatchModel.crownRange.upperBound,
-                                      by: Double(CrownAmount.stepML), sensitivity: .medium,
-                                      isContinuous: false, isHapticFeedbackEnabled: false)
-                .onChange(of: model.crownValue) { _, value in model.crownDidChange(to: value) }
-            logButton
+        NavigationStack(path: $model.path) {
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 10) {
+                        ring
+                            .id(WatchScrollTarget.top)
+                        customButton
+                        LazyVGrid(columns: columns, spacing: 8) {
+                            ForEach(model.presets.presetsML, id: \.self) { ml in
+                                presetButton(ml)
+                            }
+                        }
+                        .id(WatchScrollTarget.presets)
+                    }
+                }
+                .onChange(of: model.scrollRequest.id) { _, _ in
+                    let target = model.scrollRequest.target
+                    withAnimation { proxy.scrollTo(target, anchor: target == .top ? .top : .bottom) }
+                }
+            }
+            .navigationTitle(WatchCopy.mainTitle)
+            .containerBackground(Color.black, for: .navigation)
+            .navigationDestination(for: WatchLogRoute.self) { _ in
+                WatchCrownEditor()
+            }
+            .toolbar {
+                if let undoML = model.undoAmountML {
+                    ToolbarItem(placement: .bottomBar) {
+                        Button(action: model.tapUndo) {
+                            Label(WatchCopy.undoBarTitle(undoML), systemImage: "checkmark")
+                                .labelStyle(.titleAndIcon)
+                                .font(.system(.headline, design: .rounded, weight: .semibold))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                        }
+                        .accessibilityLabel(WatchCopy.undoLabel(undoML))
+                    }
+                }
+            }
+            .animation(reduceMotion ? nil : .snappy, value: model.undoAmountML)
         }
-        .onAppear { crownFocused = true }
         .alert(model.errorText ?? "", isPresented: Binding(get: { model.errorText != nil },
                                                            set: { if !$0 { model.dismissError() } })) {
             Button("OK", role: .cancel) {}
@@ -48,66 +80,163 @@ private struct WatchLogScreen: View {
 
     private var ring: some View {
         ZStack {
-            WatchRing(fraction: model.progress.fraction, lineWidth: 9)
-                .accessibilityElement()
-                .accessibilityLabel(WatchCopy.ringLabel)
-                .accessibilityValue(model.progress.accessibilityValue)
-            amount
-                .padding(16)
+            WatchRing(fraction: model.progress.fraction, lineWidth: 10)
+            centre
+                .padding(18)
         }
         .aspectRatio(1, contentMode: .fit)
+        // As big as fits while the Custom button still shows under it on the first screen.
+        .containerRelativeFrame(.horizontal) { width, _ in width * 0.8 }
+        .containerRelativeFrame(.vertical) { height, _ in max(height - customRowHeight, 60) }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(WatchCopy.ringLabel)
+        .accessibilityValue(model.progress.accessibilityValue)
     }
 
-    private var amount: some View {
+    /// "1.2 L" large, "of 2.4 L" below; both scale down to fit the ring instead of truncating.
+    private var centre: some View {
         VStack(spacing: 0) {
-            // One Text, so "1000 ml" scales down as a whole instead of truncating the number on a
-            // 40 mm watch or at large text sizes.
-            Text("\(amountNumber) ml")
-                .font(.system(.subheadline, design: .rounded, weight: .semibold))
-                .foregroundStyle(WatchColor.water)
-                .minimumScaleFactor(0.3)
-                .contentTransition(.numericText(value: Double(model.amount.amountML)))
-                .animation(.snappy, value: model.amount.amountML)
             Text(model.progress.totalText)
-                .font(.system(.caption2, design: .rounded, weight: .medium))
+                .font(.system(.title, design: .rounded, weight: .bold))
+                .monospacedDigit()
+                .foregroundStyle(WatchColor.water)
+                .minimumScaleFactor(0.25)
+                .contentTransition(.numericText(value: Double(model.todayTotalML)))
+                .animation(.snappy, value: model.todayTotalML)
+            Text(model.progress.goalText)
+                .font(.system(.footnote, design: .rounded, weight: .medium))
                 .monospacedDigit()
                 .foregroundStyle(WatchColor.ink)
-                .minimumScaleFactor(0.5)
-                .accessibilityHidden(true)
+                .minimumScaleFactor(0.4)
         }
         .lineLimit(1)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(WatchCopy.amountLabel)
-        .accessibilityValue(FuelyFormat.waterSpoken(model.amount.amountML))
-        .accessibilityHint(WatchCopy.amountHint)
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: model.adjustAmount(by: 1)
-            case .decrement: model.adjustAmount(by: -1)
-            @unknown default: break
-            }
-        }
+        // The ring itself shrinks as the text below it grows, so its centre stops growing at
+        // xxxLarge (and scales down to fit) instead of truncating "1.2 L".
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
-    private var amountNumber: Text {
-        Text(verbatim: "\(model.amount.amountML)")
-            .font(.system(.title, design: .rounded, weight: .bold))
-            .monospacedDigit()
-    }
-
-    private var logButton: some View {
-        let isLog = model.button == .log
-        return Button(action: model.tapButton) {
-            Label(isLog ? WatchCopy.logTitle : WatchCopy.undoTitle,
-                  systemImage: isLog ? "drop.fill" : "arrow.uturn.backward")
+    private var customButton: some View {
+        NavigationLink(value: WatchLogRoute.custom) {
+            Label(WatchCopy.customTitle, systemImage: "digitalcrown.horizontal.arrow.clockwise")
                 .font(.system(.headline, design: .rounded, weight: .semibold))
+                .foregroundStyle(WatchColor.water)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity)
         }
-        .watchProminentButton(tint: isLog ? WatchColor.action : WatchColor.ocean)
-        .disabled(!model.isButtonEnabled)
-        .accessibilityLabel(WatchCopy.buttonLabel(model.button, amountML: model.buttonAmountML))
+        .watchTileButton(shape: .capsule)
+        .disabled(!model.canLog)
+        .accessibilityLabel(WatchCopy.customLabel)
+    }
+
+    /// A Timers-style tile: the number large, "ml" under it. Logs at once; then for ~1 s a checkmark
+    /// takes the place of "ml" and an aqua outline shows (no layout shift; no fade with Reduce Motion).
+    private func presetButton(_ ml: Int) -> some View {
+        let flashed = model.flashedPresetML == ml
+        return Button {
+            model.logPreset(ml)
+        } label: {
+            VStack(spacing: 0) {
+                Text(verbatim: "\(ml)")
+                    .font(.system(.title2, design: .rounded, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(WatchColor.water)
+                ZStack {
+                    Text(WatchCopy.unit)
+                        .font(.system(.footnote, design: .rounded, weight: .medium))
+                        .foregroundStyle(WatchColor.ink)
+                        .opacity(flashed ? 0 : 1)
+                    Image(systemName: "checkmark")
+                        .font(.system(.footnote, design: .rounded, weight: .bold))
+                        .foregroundStyle(WatchColor.water)
+                        .opacity(flashed ? 1 : 0)
+                        .accessibilityHidden(true)
+                }
+            }
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .frame(maxWidth: .infinity, minHeight: 56)
+        }
+        .watchTileButton(shape: .roundedRectangle(radius: 18))
+        .overlay {
+            RoundedRectangle(cornerRadius: 18)
+                .strokeBorder(WatchColor.water, lineWidth: 2)
+                .opacity(flashed ? 1 : 0)
+                .allowsHitTesting(false)
+        }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: flashed)
+        .disabled(!model.canLog)
+        .accessibilityLabel(WatchCopy.presetLabel(ml))
+    }
+}
+
+/// The Custom crown editor (AW3), pushed from the main screen: a big amount set with the Digital
+/// Crown in 50 ml steps (50–1000 ml, end-stop haptic, no wrap), starting at the iPhone's default
+/// each time it opens. Log (at the bottom, like Timers' Start) logs and returns to the main screen
+/// where it was scrolled; the system back button returns without logging.
+private struct WatchCrownEditor: View {
+    @Environment(WatchModel.self) private var model
+    @FocusState private var crownFocused: Bool
+
+    var body: some View {
+        @Bindable var model = model
+        let amountML = model.editorAmount.amountML
+        VStack(spacing: 6) {
+            amount(amountML)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
+                .focusable()
+                .focused($crownFocused)
+                .focusEffectDisabled()
+                .digitalCrownRotation($model.crownValue, from: WatchModel.crownRange.lowerBound,
+                                      through: WatchModel.crownRange.upperBound,
+                                      by: Double(CrownAmount.stepML), sensitivity: .medium,
+                                      isContinuous: false, isHapticFeedbackEnabled: false)
+                .onChange(of: model.crownValue) { _, value in model.crownDidChange(to: value) }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(WatchCopy.amountLabel)
+                .accessibilityValue(FuelyFormat.waterSpoken(amountML))
+                .accessibilityHint(WatchCopy.editorHint)
+                .accessibilityAdjustableAction { direction in
+                    switch direction {
+                    case .increment: model.adjustAmount(by: 1)
+                    case .decrement: model.adjustAmount(by: -1)
+                    @unknown default: break
+                    }
+                }
+            Button(action: model.logFromEditor) {
+                Label(WatchCopy.logTitle, systemImage: "drop.fill")
+                    .font(.system(.headline, design: .rounded, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity)
+            }
+            .watchProminentButton(tint: WatchColor.action)
+            .disabled(!model.canLog)
+            .accessibilityLabel(WatchCopy.editorLogLabel(amountML))
+        }
+        .navigationTitle(WatchCopy.editorTitle)
+        .containerBackground(Color.black, for: .navigation)
+        .onAppear {
+            model.startEditing()
+            crownFocused = true
+        }
+    }
+
+    private func amount(_ ml: Int) -> some View {
+        VStack(spacing: 0) {
+            Text(verbatim: "\(ml)")
+                .font(.system(size: 54, weight: .bold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(WatchColor.water)
+                .contentTransition(.numericText(value: Double(ml)))
+                .animation(.snappy, value: ml)
+            Text(WatchCopy.unit)
+                .font(.system(.headline, design: .rounded, weight: .semibold))
+                .foregroundStyle(WatchColor.ink)
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.5)
     }
 }
 
@@ -144,8 +273,14 @@ private func previewModel(_ health: PreviewWatchHealth) -> WatchModel {
     return model
 }
 
-#Preview("Log") {
+#Preview("Main") {
     WatchHomeView().environment(previewModel(PreviewWatchHealth()))
+}
+
+#Preview("Custom editor") {
+    let model = previewModel(PreviewWatchHealth(loggedML: 1200))
+    model.path = [.custom]
+    return WatchHomeView().environment(model)
 }
 
 #Preview("Past the goal") {

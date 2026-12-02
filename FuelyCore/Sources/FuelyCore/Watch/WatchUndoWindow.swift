@@ -1,9 +1,9 @@
 import Foundation
 
-/// After logging on the watch, Undo replaces Log for ~5 s, then Log returns (DECISIONS AW2).
+/// After logging on the watch, Undo shows in the bottom toolbar for 3 s, then goes (DECISIONS AW2).
 /// Pure time-based state: the view re-evaluates it with the current date.
 public struct WatchUndoWindow: Sendable, Hashable {
-    public static let duration: TimeInterval = 5
+    public static let duration: TimeInterval = 3
 
     /// The logged entry (its id is the HealthKit sync identifier, AW4).
     public let entryID: UUID
@@ -27,14 +27,14 @@ public struct WatchUndoWindow: Sendable, Hashable {
         isOpen(at: date) ? expiresAt.timeIntervalSince(date) : 0
     }
 
-    /// What the big button shows at `date`.
+    /// Whether Undo shows at `date`.
     public static func button(for window: WatchUndoWindow?, at date: Date) -> WatchLogButton {
         guard let window, window.isOpen(at: date) else { return .log }
         return .undo(window.entryID)
     }
 }
 
-/// The watch's one big button (DECISIONS AW2).
+/// Whether the watch offers Undo (DECISIONS AW2): `.log` = no Undo showing.
 public enum WatchLogButton: Sendable, Hashable {
     case log
     /// Undo the entry with this id (deletes its HealthKit sample).
