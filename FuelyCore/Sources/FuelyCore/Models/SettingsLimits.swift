@@ -8,9 +8,11 @@ public enum SettingsLimits {
     public static let waterGoalStepML = 100
     public static let widgetAmountML: ClosedRange<Int> = 50...1000
     public static let widgetAmountStepML = 50
-    /// The in-widget amount picker (DECISIONS W6b): 50 ml steps from 50 ml to 2 L.
-    public static let widgetDraftML: ClosedRange<Int> = 50...2000
+    /// The in-widget amount picker (DECISIONS W6b, W5b): 50 ml steps from 50 ml to 1 L.
+    public static let widgetDraftML: ClosedRange<Int> = 50...1000
     public static let widgetDraftStepML = 50
+    /// Amounts the "Log Water" App Intent accepts (DECISIONS W5c, W5b); anything else is refused.
+    public static let logWaterIntentML: ClosedRange<Int> = 1...1000
     public static let workoutMinutes: ClosedRange<Int> = 5...240
     public static let workoutMinutesStep = 5
     public static let workoutDaysPerWeek: ClosedRange<Int> = 1...7

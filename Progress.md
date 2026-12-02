@@ -87,7 +87,7 @@ Status legend: ⬜ todo · 🟡 in progress · ✅ done · ⛔ blocked
 
 ## Phase 12 — Apple Watch app (AW1–AW9) — branch `feature/watch-app`
 - ✅ (1) Decisions: §12 Apple Watch (AW1–AW9), P1/P4 revised, W5b limits logged in `docs/DECISIONS.md` (2026-12-02)
-- ⬜ (2) iPhone limits: widget picker/amount 50–1000 ml, custom amount 1–2000 ml, Log Water intent 1–1000 ml
+- ✅ (2) iPhone limits (2026-12-02): `SettingsLimits.widgetDraftML` 50–1000 ml (picker clamps/dims at 1000), `WaterLogging.customAmountRangeML` 1–2000 ml (quick-log error text follows the constant), Log Water intent 1–1000 ml: `SettingsLimits.logWaterIntentML` + `LogWaterAction.validatedAmount` (checked before the store is touched; `Failure.amountOutOfRange` → "Enter 1 to 1000 ml.", rethrown by `LogWaterIntent` as a `CustomLocalizedStringResourceConvertible` error). No `inclusiveRange` on the @Parameter (it could change the Shortcuts control). 543 test cases pass (iPhone 17, iOS 26.5), no warnings
 - ⬜ (3) FuelyCore watch logic: watchOS 11 platform, Crown amount, payloads, ownership/dedupe, undo window
 - ⬜ (4) Watch target + UI + HealthKit
 - ⬜ (5) WatchConnectivity on both sides + iPhone import

@@ -303,7 +303,7 @@ private struct MediumAddGlyph: View {
     FuelyHomeWidget()
 } timeline: {
     WidgetSamples.entry(.onTrack, draftML: 250)
-    WidgetSamples.entry(.onTrack, draftML: 2000)
+    WidgetSamples.entry(.onTrack, draftML: 1000)
 }
 
 #Preview("Medium", as: .systemMedium) {

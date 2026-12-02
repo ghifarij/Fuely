@@ -29,8 +29,22 @@ struct LogWaterIntent: AppIntent {
         LogWaterIntent(amountML: LogWaterAction.widgetAmountML(settings: settings))
     }
 
-    /// Returns today's water total in ml.
+    /// Returns today's water total in ml. An amount outside 1–1000 ml is refused with
+    /// "Enter 1 to 1000 ml." (DECISIONS W5b).
     func perform() async throws -> some IntentResult & ReturnsValue<Int> {
-        .result(value: try await LogWaterAction.perform(amountML: amountML))
+        do {
+            return .result(value: try await LogWaterAction.perform(amountML: amountML))
+        } catch let failure as LogWaterAction.Failure {
+            throw LogWaterIntentError(failure: failure)
+        }
+    }
+}
+
+/// The error Shortcuts shows when "Log Water" refuses an amount.
+struct LogWaterIntentError: Error, CustomLocalizedStringResourceConvertible {
+    let failure: LogWaterAction.Failure
+
+    var localizedStringResource: LocalizedStringResource {
+        LocalizedStringResource(stringLiteral: failure.message)
     }
 }

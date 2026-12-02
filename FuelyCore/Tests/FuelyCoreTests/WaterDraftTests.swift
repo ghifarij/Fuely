@@ -14,7 +14,7 @@ import Testing
     }
 
     @Test func limitsSitNextToSettingsLimits() {
-        #expect(SettingsLimits.widgetDraftML == 50...2000)
+        #expect(SettingsLimits.widgetDraftML == 50...1000)
         #expect(SettingsLimits.widgetDraftStepML == 50)
         #expect(WaterDraft.lifetime == 120)
     }
@@ -28,7 +28,7 @@ import Testing
 
     @Test func startClampsTheAmountIntoTheDraftRange() {
         #expect(WaterDraft.start(settings: settings(widgetAmount: 10), now: now).amountML == 50)
-        #expect(WaterDraft.start(settings: settings(widgetAmount: 9000), now: now).amountML == 2000)
+        #expect(WaterDraft.start(settings: settings(widgetAmount: 9000), now: now).amountML == 1000)
     }
 
     // MARK: Expiry
@@ -62,7 +62,8 @@ import Testing
         #expect(draft.adjusted(by: 50).amountML == 300)
         #expect(draft.adjusted(by: -50).amountML == 200)
         #expect(WaterDraft(amountML: 50, startedAt: now).adjusted(by: -50).amountML == 50)
-        #expect(WaterDraft(amountML: 2000, startedAt: now).adjusted(by: 50).amountML == 2000)
+        #expect(WaterDraft(amountML: 1000, startedAt: now).adjusted(by: 50).amountML == 1000)
+        #expect(WaterDraft(amountML: 950, startedAt: now).adjusted(by: 50).amountML == 1000)
     }
 
     @Test func adjustSnapsOffGridAmountsToTheStep() {
@@ -74,14 +75,17 @@ import Testing
     @Test func clampRange() {
         #expect(WaterDraft.clamp(0) == 50)
         #expect(WaterDraft.clamp(-100) == 50)
-        #expect(WaterDraft.clamp(2050) == 2000)
+        #expect(WaterDraft.clamp(1050) == 1000)
+        #expect(WaterDraft.clamp(2000) == 1000)
+        #expect(WaterDraft.clamp(1000) == 1000)
         #expect(WaterDraft.clamp(400) == 400)
     }
 
     @Test func canStepTellsTheButtonsWhenToDim() {
         #expect(!WaterDraft(amountML: 50, startedAt: now).canDecrease)
         #expect(WaterDraft(amountML: 50, startedAt: now).canIncrease)
-        #expect(!WaterDraft(amountML: 2000, startedAt: now).canIncrease)
+        #expect(!WaterDraft(amountML: 1000, startedAt: now).canIncrease)
+        #expect(WaterDraft(amountML: 950, startedAt: now).canIncrease)
         #expect(WaterDraft(amountML: 250, startedAt: now).canDecrease)
     }
 
@@ -128,7 +132,7 @@ import Testing
 
     @Test func setClamps() {
         let draft = WaterDraft(amountML: 250, startedAt: now)
-        #expect(WaterDraft.apply(.set(5000), to: draft, settings: settings(), now: now)?.amountML == 2000)
+        #expect(WaterDraft.apply(.set(5000), to: draft, settings: settings(), now: now)?.amountML == 1000)
         #expect(WaterDraft.apply(.set(0), to: draft, settings: settings(), now: now)?.amountML == 50)
     }
 

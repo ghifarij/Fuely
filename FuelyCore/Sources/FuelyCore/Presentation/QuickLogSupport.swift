@@ -1,8 +1,8 @@
 import Foundation
 
 extension WaterLogging {
-    /// Accepted custom amounts in the quick-log sheet.
-    public static let customAmountRangeML = 1...5000
+    /// Accepted custom amounts in the quick-log sheet (DECISIONS W5b).
+    public static let customAmountRangeML = 1...2000
 
     /// Parses the custom amount field: digits only (spaces and a trailing "ml" allowed), inside
     /// `customAmountRangeML`. nil when it isn't a valid amount.

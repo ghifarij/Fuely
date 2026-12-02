@@ -16,9 +16,35 @@ public enum LogWaterAction {
         settings.widgetAmountML
     }
 
-    /// Logs `amountML` and returns today's water total in ml.
+    /// Why a log was refused.
+    public enum Failure: Error, Equatable, Sendable, LocalizedError {
+        /// The amount is outside `SettingsLimits.logWaterIntentML` (DECISIONS W5b).
+        case amountOutOfRange
+
+        /// What the user sees, e.g. in Shortcuts.
+        public var message: String {
+            switch self {
+            case .amountOutOfRange:
+                let range = SettingsLimits.logWaterIntentML
+                return "Enter \(range.lowerBound) to \(range.upperBound) ml."
+            }
+        }
+
+        public var errorDescription: String? { message }
+    }
+
+    /// `amountML` if the intent may log it (`SettingsLimits.logWaterIntentML`), else throws
+    /// `Failure.amountOutOfRange`.
+    public static func validatedAmount(_ amountML: Int) throws(Failure) -> Int {
+        guard SettingsLimits.logWaterIntentML.contains(amountML) else { throw .amountOutOfRange }
+        return amountML
+    }
+
+    /// Logs `amountML` and returns today's water total in ml. Throws `Failure.amountOutOfRange`
+    /// (before touching the store) when the amount is outside `SettingsLimits.logWaterIntentML`.
     @discardableResult
     public static func perform(amountML: Int, now: Date = Date()) async throws -> Int {
+        let amountML = try validatedAmount(amountML)
         let store = try FuelyStore.appGroup()
         try await WaterLogService.current(store: store).log(amountML: amountML, at: now)
         WidgetCenter.shared.reloadAllTimelines()

@@ -251,4 +251,35 @@ struct HealthSyncTests {
         settings.widgetAmountML = 400
         #expect(LogWaterAction.widgetAmountML(settings: settings) == 400)
     }
+
+    @Test func logWaterIntentRangeIsOneToOneLitre() {
+        #expect(SettingsLimits.logWaterIntentML == 1...1000)
+        #expect(SettingsLimits.widgetDraftML.lowerBound >= SettingsLimits.logWaterIntentML.lowerBound)
+        #expect(SettingsLimits.widgetDraftML.upperBound <= SettingsLimits.logWaterIntentML.upperBound)
+        #expect(SettingsLimits.widgetAmountML.upperBound <= SettingsLimits.logWaterIntentML.upperBound)
+    }
+
+    @Test(arguments: [1, 250, 1000])
+    func logWaterAcceptsAmountsInRange(amount: Int) throws {
+        #expect(try LogWaterAction.validatedAmount(amount) == amount)
+    }
+
+    @Test(arguments: [0, -1, 1001, 2000, 5000])
+    func logWaterRefusesAmountsOutOfRange(amount: Int) {
+        #expect(throws: LogWaterAction.Failure.amountOutOfRange) {
+            try LogWaterAction.validatedAmount(amount)
+        }
+    }
+
+    @Test func logWaterOutOfRangeFailsBeforeTouchingTheStore() async {
+        // Validation runs first, so an invalid amount never reaches the App Group store.
+        await #expect(throws: LogWaterAction.Failure.amountOutOfRange) {
+            try await LogWaterAction.perform(amountML: 1001)
+        }
+    }
+
+    @Test func logWaterOutOfRangeMessage() {
+        #expect(LogWaterAction.Failure.amountOutOfRange.message == "Enter 1 to 1000 ml.")
+        #expect(LogWaterAction.Failure.amountOutOfRange.errorDescription == "Enter 1 to 1000 ml.")
+    }
 }
