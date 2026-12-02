@@ -4,11 +4,15 @@ import UserNotifications
 
 @main
 struct FuelyApp: App {
-    @State private var model = AppModel.live()
+    @State private var model: AppModel
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
         UNUserNotificationCenter.current().delegate = NotificationPresenter.shared
+        let model = AppModel.live()
+        _model = State(initialValue: model)
+        // At launch, also when a watch message wakes the app in the background (AW4).
+        PhoneWatchConnector.shared.start(model: model)
     }
 
     var body: some Scene {

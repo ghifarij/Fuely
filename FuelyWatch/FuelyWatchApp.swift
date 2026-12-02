@@ -13,8 +13,10 @@ struct FuelyWatchApp: App {
 
     init() {
         let health: (any WatchWaterHealth)? = LiveHealthKitClient.isAvailable ? LiveHealthKitClient() : nil
-        _model = State(initialValue: WatchModel(health: health, cache: WatchContextCache(defaults: .standard),
-                                                haptics: { WatchHaptics.play($0) }))
+        let model = WatchModel(health: health, cache: WatchContextCache(defaults: .standard),
+                               haptics: { WatchHaptics.play($0) })
+        _model = State(initialValue: model)
+        WatchPhoneConnector.shared.start(model: model)
     }
 
     var body: some Scene {
