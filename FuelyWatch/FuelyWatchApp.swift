@@ -1,0 +1,58 @@
+import FuelyCore
+import SwiftUI
+import WatchKit
+
+/// Fuely on Apple Watch (DECISIONS §12): water logging only, one screen.
+@main
+struct FuelyWatchApp: App {
+    @State private var model: WatchModel
+    /// The next `.active` is an open of the app (launch or back from the background), not a
+    /// wrist raise: the amount resets then (AW3).
+    @State private var opensFresh = true
+    @Environment(\.scenePhase) private var scenePhase
+
+    init() {
+        let health: (any WatchWaterHealth)? = LiveHealthKitClient.isAvailable ? LiveHealthKitClient() : nil
+        _model = State(initialValue: WatchModel(health: health, cache: WatchContextCache(defaults: .standard),
+                                                haptics: { WatchHaptics.play($0) }))
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            WatchHomeView()
+                .environment(model)
+                .onChange(of: scenePhase, initial: true) { _, phase in
+                    switch phase {
+                    case .active:
+                        if opensFresh {
+                            opensFresh = false
+                            model.appDidOpen()
+                        } else {
+                            model.becameActive()
+                        }
+                    case .inactive:
+                        model.resignActive()
+                    case .background:
+                        opensFresh = true
+                        model.resignActive()
+                    @unknown default:
+                        break
+                    }
+                }
+        }
+    }
+}
+
+/// Plays `WatchHaptic`s on the watch's Taptic Engine.
+enum WatchHaptics {
+    static func play(_ haptic: WatchHaptic) {
+        let type: WKHapticType = switch haptic {
+        case .step: .click
+        case .edge: .retry
+        case .success: .success
+        case .undo: .directionDown
+        case .failure: .failure
+        }
+        WKInterfaceDevice.current().play(type)
+    }
+}

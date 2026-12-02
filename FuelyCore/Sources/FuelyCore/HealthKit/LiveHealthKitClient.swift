@@ -1,5 +1,6 @@
 import Foundation
 import HealthKit
+import OSLog
 
 public enum HealthKitClientError: Error, Sendable, Equatable {
     /// HealthKit is not available on this device.
@@ -28,6 +29,26 @@ public struct LiveHealthKitClient: HealthKitClient {
             toShare: [Self.waterType],
             read: [Self.waterType, Self.sleepType, HKObjectType.workoutType()]
         )
+    }
+
+    /// The watch app's request (DECISIONS AW7): read + write water only, no sleep or workouts.
+    public func requestWaterAuthorization() async throws {
+        try ensureAvailable()
+        try await healthStore.requestAuthorization(toShare: [Self.waterType], read: [Self.waterType])
+    }
+
+    /// Yields whenever water samples change in this device's HealthKit store (and once right after
+    /// it starts). Runs an `HKObserverQuery` until the stream's consumer stops iterating.
+    public func waterChanges() -> AsyncStream<Void> {
+        let store = healthStore
+        return AsyncStream(bufferingPolicy: .bufferingNewest(1)) { continuation in
+            let query = HKObserverQuery(sampleType: Self.waterType, predicate: nil) { _, completion, error in
+                if error == nil { continuation.yield() }
+                completion()
+            }
+            store.execute(query)
+            continuation.onTermination = { _ in store.stop(query) }
+        }
     }
 
     public func waterWriteAccess() -> HealthAccessStatus {
@@ -132,7 +153,34 @@ public struct LiveHealthKitClient: HealthKitClient {
     public func deleteWater(entryID: UUID) async throws {
         try ensureAvailable()
         _ = try await healthStore.deleteObjects(of: Self.waterType, predicate: ownSamplePredicate(entryID: entryID))
+        await deleteCompanionWater(entryID: entryID)
     }
+
+    /// Also deletes the entry's sample written by Fuely's other app (on the iPhone: the watch app's
+    /// sample, DECISIONS AW5). Best effort: Apple documents that an app can delete only the objects
+    /// it saved (`HKHealthStore.delete(_:)`) and says nothing about its companion app's samples, so
+    /// a refusal is logged and ignored (the local delete stands; Health keeps the sample).
+    /// TODO(AW5): verify on device whether the iPhone app may delete its watch app's samples; if
+    /// not, a watch-written entry deleted on the iPhone stays in Health and on the watch.
+    private func deleteCompanionWater(entryID: UUID) async {
+        let ownBundleID = HKSource.default().bundleIdentifier
+        let others = WaterSampleOwnership.fuelyBundleIDs(ownBundleID: ownBundleID).subtracting([ownBundleID])
+        let descriptor = HKSampleQueryDescriptor(
+            predicates: [.quantitySample(type: Self.waterType, predicate: HKQuery.predicateForObjects(
+                withMetadataKey: HKMetadataKeySyncIdentifier, allowedValues: [entryID.uuidString]))],
+            sortDescriptors: []
+        )
+        do {
+            let samples = try await descriptor.result(for: healthStore)
+                .filter { others.contains($0.sourceRevision.source.bundleIdentifier) }
+            guard !samples.isEmpty else { return }
+            try await healthStore.delete(samples)
+        } catch {
+            Self.log.notice("Companion water sample not deleted: \(error.localizedDescription)")
+        }
+    }
+
+    private static let log = Logger(subsystem: "com.afgaghifari.fuely", category: "HealthKit")
 
     private func ensureAvailable() throws {
         guard HKHealthStore.isHealthDataAvailable() else { throw HealthKitClientError.unavailable }
