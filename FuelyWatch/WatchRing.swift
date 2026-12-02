@@ -16,9 +16,12 @@ struct WatchRing: View {
         return rest == 0 ? 1 : rest
     }
 
+    /// Runs from the start to the arc's head (aqua at the head). It stops short of a full turn so the
+    /// round cap at the start, which reaches back past 0°, keeps the start color instead of the aqua
+    /// seam a 0–360° gradient puts there.
     private var gradient: AngularGradient {
         AngularGradient(colors: [WatchColor.action, WatchColor.water], center: .center,
-                        startAngle: .degrees(0), endAngle: .degrees(360))
+                        startAngle: .degrees(0), endAngle: .degrees(min(max(360 * firstLap, 30), 330)))
     }
 
     var body: some View {

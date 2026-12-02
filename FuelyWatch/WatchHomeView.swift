@@ -60,24 +60,22 @@ private struct WatchLogScreen: View {
 
     private var amount: some View {
         VStack(spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                Text("\(model.amount.amountML)")
-                    .font(.system(.title, design: .rounded, weight: .bold))
-                    .monospacedDigit()
-                    .contentTransition(.numericText(value: Double(model.amount.amountML)))
-                    .animation(.snappy, value: model.amount.amountML)
-                Text("ml")
-                    .font(.system(.footnote, design: .rounded, weight: .semibold))
-            }
-            .foregroundStyle(WatchColor.water)
+            // One Text, so "1000 ml" scales down as a whole instead of truncating the number on a
+            // 40 mm watch or at large text sizes.
+            Text("\(amountNumber) ml")
+                .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                .foregroundStyle(WatchColor.water)
+                .minimumScaleFactor(0.3)
+                .contentTransition(.numericText(value: Double(model.amount.amountML)))
+                .animation(.snappy, value: model.amount.amountML)
             Text(model.progress.totalText)
                 .font(.system(.caption2, design: .rounded, weight: .medium))
                 .monospacedDigit()
                 .foregroundStyle(WatchColor.ink)
+                .minimumScaleFactor(0.5)
                 .accessibilityHidden(true)
         }
         .lineLimit(1)
-        .minimumScaleFactor(0.5)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(WatchCopy.amountLabel)
         .accessibilityValue(FuelyFormat.waterSpoken(model.amount.amountML))
@@ -89,6 +87,12 @@ private struct WatchLogScreen: View {
             @unknown default: break
             }
         }
+    }
+
+    private var amountNumber: Text {
+        Text(verbatim: "\(model.amount.amountML)")
+            .font(.system(.title, design: .rounded, weight: .bold))
+            .monospacedDigit()
     }
 
     private var logButton: some View {
@@ -128,6 +132,8 @@ private struct WatchAccessView: View {
                     .foregroundStyle(WatchColor.ink)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            // Keeps the text off the display edge (it touched the edge on 40 mm and Ultra).
+            .scenePadding(.horizontal)
         }
     }
 }

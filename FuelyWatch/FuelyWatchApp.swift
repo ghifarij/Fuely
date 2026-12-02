@@ -12,6 +12,16 @@ struct FuelyWatchApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        #if DEBUG
+        if let demo = WatchDemo.current {
+            let model = WatchModel(health: demo.health, cache: WatchContextCache(defaults: nil),
+                                   haptics: { WatchHaptics.play($0) })
+            model.apply(demo.context)
+            _model = State(initialValue: model)
+            demo.start(model)
+            return
+        }
+        #endif
         let health: (any WatchWaterHealth)? = LiveHealthKitClient.isAvailable ? LiveHealthKitClient() : nil
         let model = WatchModel(health: health, cache: WatchContextCache(defaults: .standard),
                                haptics: { WatchHaptics.play($0) })
