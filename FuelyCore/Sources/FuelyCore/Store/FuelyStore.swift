@@ -91,6 +91,14 @@ public final class FuelyStore: Sendable {
 
     // MARK: HealthKit snapshot (widget cache)
 
+    /// Applies a nudge from the watch app to the water log (DECISIONS AW4); see
+    /// `WaterLog.applyWatchMessage`. The caller reloads widgets and reschedules reminders when
+    /// `changedTotals`.
+    @discardableResult
+    public func applyWatchMessage(_ message: WatchWaterMessage, receivedAt: Date) throws -> WatchImportOutcome {
+        try updateWaterLog { $0.applyWatchMessage(message, receivedAt: receivedAt) }
+    }
+
     public func healthSnapshot() throws -> HealthSnapshot? {
         try read(.healthSnapshot, default: HealthSnapshot?.none)
     }

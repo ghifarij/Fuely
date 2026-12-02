@@ -52,7 +52,8 @@ public struct LiveHealthKitClient: HealthKitClient {
         return samples.map { sample in
             let amount = Int(sample.quantity.doubleValue(for: Self.milliliters).rounded())
             let source = sample.sourceRevision.source
-            if source.bundleIdentifier == ownBundleID {
+            // The iPhone app's and the watch app's samples are both Fuely's (AW5); id = sync id.
+            if WaterSampleOwnership.isFuelyOwned(sourceBundleID: source.bundleIdentifier, ownBundleID: ownBundleID) {
                 let syncID = (sample.metadata?[HKMetadataKeySyncIdentifier] as? String).flatMap(UUID.init(uuidString:))
                 return WaterEntry(id: syncID ?? sample.uuid, date: sample.startDate, amountML: amount,
                                   source: .fuely, healthKitSampleID: sample.uuid)
@@ -104,7 +105,7 @@ public struct LiveHealthKitClient: HealthKitClient {
                 // stored makes HealthKit keep that one and drop the new sample, so a retried save
                 // (e.g. after a crash) never duplicates.
                 HKMetadataKeySyncIdentifier: entry.id.uuidString,
-                HKMetadataKeySyncVersion: 1,
+                HKMetadataKeySyncVersion: WaterSampleOwnership.healthKitSyncVersion,
             ]
         )
         try await healthStore.save(sample)

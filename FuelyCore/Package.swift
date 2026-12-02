@@ -3,7 +3,7 @@ import PackageDescription
 
 let package = Package(
     name: "FuelyCore",
-    platforms: [.iOS(.v18)],
+    platforms: [.iOS(.v18), .watchOS(.v11)],
     products: [
         .library(name: "FuelyCore", targets: ["FuelyCore"]),
     ],
