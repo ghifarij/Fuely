@@ -82,11 +82,9 @@ public enum WatchCopy {
     public static let ringLabel = "Water today"
     public static let undoTitle = "Undo"
 
-    /// The bottom toolbar after a log (with a ✓ symbol before it): "400 ml · Undo".
-    public static func undoBarTitle(_ ml: Int) -> String { "\(ml) ml · \(undoTitle)" }
-
-    /// VoiceOver label of that toolbar item: "Logged 400 milliliters. Undo".
-    public static func undoLabel(_ ml: Int) -> String { "\(loggedAnnouncement(ml)). \(undoTitle)" }
+    /// VoiceOver label of the bottom toolbar's "Undo" button after a log: "Undo, 400 milliliters"
+    /// (the button shows only "Undo").
+    public static func undoLabel(_ ml: Int) -> String { "\(undoTitle), \(FuelyFormat.waterSpoken(ml))" }
 
     /// Announced by VoiceOver after a log: "Logged 400 milliliters".
     public static func loggedAnnouncement(_ ml: Int) -> String { "Logged \(FuelyFormat.waterSpoken(ml))" }

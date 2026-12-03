@@ -57,14 +57,48 @@ import Testing
         #expect(amount.amountML == 50)
     }
 
-    @Test func crownValueSnapsToTheStepAndClamps() {
+    @Test func crownDetentsAreAnIndexOfTheFiftyMillilitreSteps() {
+        #expect(CrownAmount.detentRange == 0...19)
+        #expect(CrownAmount(defaultML: 50).detent == 0)
+        #expect(CrownAmount(defaultML: 250).detent == 4)
+        #expect(CrownAmount(defaultML: 1000).detent == 19)
+        #expect(CrownAmount.rangeML.lowerBound + CrownAmount.detentRange.upperBound * CrownAmount.stepML
+                == CrownAmount.rangeML.upperBound)
+    }
+
+    @Test func turningTheCrownSetsTheAmountFromTheDetent() {
         var amount = CrownAmount(defaultML: 250)
-        #expect(amount.set(crownValue: 412) == CrownStep(amountML: 400, hitEdge: false))
-        #expect(amount.set(crownValue: 426) == CrownStep(amountML: 450, hitEdge: false))
-        #expect(amount.set(crownValue: 1200) == CrownStep(amountML: 1000, hitEdge: true))
-        #expect(amount.set(crownValue: 10) == CrownStep(amountML: 50, hitEdge: true))
-        #expect(amount.set(crownValue: .nan) == CrownStep(amountML: 50, hitEdge: false))
-        #expect(amount.set(crownValue: .infinity) == CrownStep(amountML: 50, hitEdge: false))
+        #expect(amount.turn(toDetent: 5) == false)
+        #expect(amount.amountML == 300)
+        #expect(amount.turn(toDetent: 2) == false)
+        #expect(amount.amountML == 150)
+        #expect(amount.detent == 2)
+    }
+
+    @Test func arrivingAtAnEndByCrownPlaysTheEndStop() {
+        var amount = CrownAmount(defaultML: 950)
+        #expect(amount.turn(toDetent: 19) == true)
+        #expect(amount.isAtMaximum)
+        // Settling again on the same end (no change) plays nothing more.
+        #expect(amount.turn(toDetent: 19) == false)
+        #expect(amount.turn(toDetent: 18) == false)
+
+        var low = CrownAmount(defaultML: 200)
+        #expect(low.turn(toDetent: 0) == true)
+        #expect(low.amountML == 50)
+        #expect(low.turn(toDetent: 0) == false)
+    }
+
+    @Test func crownDetentsOutsideTheRangeClampAndNeverWrap() {
+        var amount = CrownAmount(defaultML: 500)
+        #expect(amount.turn(toDetent: 25) == true)
+        #expect(amount.amountML == 1000)
+        #expect(amount.turn(toDetent: -3) == true)
+        #expect(amount.amountML == 50)
+        #expect(amount.turn(toDetent: Int.min) == false)
+        #expect(amount.amountML == 50)
+        #expect(amount.turn(toDetent: Int.max) == true)
+        #expect(amount.amountML == 1000)
     }
 
     @Test func startsFromTheWatchContextDefault() {

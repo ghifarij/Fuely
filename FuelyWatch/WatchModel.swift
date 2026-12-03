@@ -5,9 +5,9 @@ import OSLog
 
 /// The feedback the watch plays (DECISIONS AW2, AW3).
 enum WatchHaptic {
-    /// One 50 ml crown step in the editor.
+    /// One 50 ml step by VoiceOver's adjustable action (the crown's clicks are the system's).
     case step
-    /// The crown was turned past 50 or 1000 ml.
+    /// The crown reached 50 or 1000 ml, or VoiceOver tried to go past an end.
     case edge
     /// A drink was logged.
     case success
@@ -38,11 +38,6 @@ enum WatchScrollTarget: Hashable {
 @Observable
 @MainActor
 final class WatchModel {
-    /// The editor's crown runs one detent past each end, so a turn past 50 or 1000 ml is seen (the
-    /// end-stop haptic) and the value is snapped back.
-    static let crownRange: ClosedRange<Double> =
-        Double(CrownAmount.rangeML.lowerBound - CrownAmount.stepML)...Double(CrownAmount.rangeML.upperBound + CrownAmount.stepML)
-
     @ObservationIgnored private let health: (any WatchWaterHealth)?
     @ObservationIgnored private let cache: WatchContextCache
     @ObservationIgnored private let calendar: Calendar
@@ -59,9 +54,11 @@ final class WatchModel {
     private(set) var scrollRequest: (id: Int, target: WatchScrollTarget) = (0, .top)
     /// The crown editor's amount; starts at the default each time the editor opens.
     private(set) var editorAmount: CrownAmount
-    /// Bound to the editor's `digitalCrownRotation`; always one of the amounts (or one detent past
-    /// an end).
-    var crownValue: Double
+    /// Bound to the editor's `digitalCrownRotation(detent:)`: the amount's detent index
+    /// (`CrownAmount.detentRange`, 0 = 50 ml … 19 = 1000 ml). The crown only writes whole detents. The
+    /// model writes it when the editor opens and for VoiceOver, never in reply to a crown change:
+    /// writing the bound value while the crown turns put it back each frame, so it never moved.
+    var crownDetent: Int
     /// Today's water in the watch's HealthKit (all sources).
     private(set) var todayTotalML = 0
     private(set) var access: WatchHealthAccess
@@ -102,7 +99,7 @@ final class WatchModel {
         self.context = context
         let start = WatchPresets(context: context).editorStart
         editorAmount = start
-        crownValue = Double(start.amountML)
+        crownDetent = start.detent
         access = WatchHealthAccess(health?.waterWriteAccess() ?? .unavailable)
     }
 
@@ -171,7 +168,7 @@ final class WatchModel {
     // MARK: Presets and Undo (AW2)
 
     /// A preset: logs at once (no confirmation); the tile then shows a checkmark for ~1 s and the
-    /// bottom toolbar "✓ 250 ml · Undo" for 3 s. The scroll position stays (AW2).
+    /// bottom toolbar an "Undo" button for 3 s. The scroll position stays (AW2).
     func logPreset(_ amountML: Int) {
         Task {
             guard await log(amountML: amountML) else { return }
@@ -209,26 +206,20 @@ final class WatchModel {
     /// The editor opened: it starts at the default amount every time.
     func startEditing() {
         editorAmount = presets.editorStart
-        crownValue = Double(editorAmount.amountML)
+        crownDetent = editorAmount.detent
     }
 
-    /// The crown binding changed: snap to 50 ml, click per step, end-stop haptic past an end.
-    func crownDidChange(to value: Double) {
-        let before = editorAmount.amountML
-        let step = editorAmount.set(crownValue: value)
-        if step.hitEdge {
-            haptics(.edge)
-        } else if step.amountML != before {
-            haptics(.step)
-        }
-        if Double(step.amountML) != value { crownValue = Double(step.amountML) }
+    /// The crown settled on a new detent. The system plays the detent click; arriving at 50 or
+    /// 1000 ml adds the end-stop haptic (AW3).
+    func crownDidChange(to detent: Int) {
+        if editorAmount.turn(toDetent: detent) { haptics(.edge) }
     }
 
     /// VoiceOver's adjustable action: one 50 ml step up or down.
     func adjustAmount(by detents: Int) {
         let step = editorAmount.step(by: detents)
         haptics(step.hitEdge ? .edge : .step)
-        crownValue = Double(step.amountML)
+        crownDetent = editorAmount.detent
     }
 
     // MARK: Log and Undo (AW2, AW4)

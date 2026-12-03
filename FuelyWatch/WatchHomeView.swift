@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The watch's main screen (DECISIONS AW2, AW3, AW7, AW9), like Apple's Timers app: one scrolling
 /// page with today's ring on top, a full-width Custom button (pushes the crown editor) and the six
-/// presets in two columns, each logging at once. After a log, "✓ 250 ml · Undo" shows in the bottom
+/// presets in two columns, each logging at once. After a log, an "Undo" button shows in the bottom
 /// toolbar for 3 s and the tapped preset shows a checkmark for ~1 s; the page doesn't scroll. It opens
 /// scrolled to the top. Without Health access, an explanation replaces it.
 struct WatchHomeView: View {
@@ -67,8 +67,7 @@ private struct WatchMainScreen: View {
                 if let undoML = model.undoAmountML {
                     ToolbarItem(placement: .bottomBar) {
                         Button(action: model.tapUndo) {
-                            Label(WatchCopy.undoBarTitle(undoML), systemImage: "checkmark")
-                                .labelStyle(.titleAndIcon)
+                            Text(WatchCopy.undoTitle)
                                 .font(.system(.headline, design: .rounded, weight: .semibold))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.6)
@@ -195,11 +194,14 @@ private struct WatchCrownEditor: View {
                 .focusable()
                 .focused($crownFocused)
                 .focusEffectDisabled()
-                .digitalCrownRotation($model.crownValue, from: WatchModel.crownRange.lowerBound,
-                                      through: WatchModel.crownRange.upperBound,
-                                      by: Double(CrownAmount.stepML), sensitivity: .medium,
-                                      isContinuous: false, isHapticFeedbackEnabled: false)
-                .onChange(of: model.crownValue) { _, value in model.crownDidChange(to: value) }
+                // The crown turns the detent index (0…19 = 50…1000 ml), never written back while it
+                // turns; the system plays the detent clicks and stops at the ends.
+                .digitalCrownRotation(detent: $model.crownDetent,
+                                      from: CrownAmount.detentRange.lowerBound,
+                                      through: CrownAmount.detentRange.upperBound,
+                                      by: 1, sensitivity: .medium,
+                                      isContinuous: false, isHapticFeedbackEnabled: true)
+                .onChange(of: model.crownDetent) { _, detent in model.crownDidChange(to: detent) }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(WatchCopy.amountLabel)
                 .accessibilityValue(FuelyFormat.waterSpoken(amountML))

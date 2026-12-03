@@ -74,10 +74,10 @@ import Testing
         #expect(WatchCopy.accessMessage(.unavailable) != nil)
     }
 
-    @Test func undoBarNamesTheDrinkJustLogged() {
-        #expect(WatchCopy.undoBarTitle(400) == "400 ml · Undo")
-        #expect(WatchCopy.undoLabel(400) == "Logged 400 milliliters. Undo")
-        #expect(WatchCopy.undoLabel(1000) == "Logged 1 liter. Undo")
+    @Test func undoButtonShowsUndoAndTellsVoiceOverWhatItUndoes() {
+        #expect(WatchCopy.undoTitle == "Undo")
+        #expect(WatchCopy.undoLabel(400) == "Undo, 400 milliliters")
+        #expect(WatchCopy.undoLabel(1000) == "Undo, 1 liter")
         #expect(WatchCopy.loggedAnnouncement(400) == "Logged 400 milliliters")
     }
 

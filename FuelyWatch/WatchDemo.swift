@@ -15,7 +15,7 @@ struct WatchDemo {
         case undone
         /// The main screen scrolled down to the presets.
         case scrolled
-        /// Scrolled to the presets after tapping 400: the tile's checkmark and "✓ 400 ml · Undo"
+        /// Scrolled to the presets after tapping 400: the tile's checkmark and the "Undo" button
         /// (held on screen, like `undo`).
         case logged
         /// The Custom crown editor pushed.
