@@ -26,18 +26,25 @@ private struct WatchMainScreen: View {
     @Environment(WatchModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
-    /// Room kept under the ring on the first screen for the Custom button and the spacing.
-    @ScaledMetric(relativeTo: .headline) private var customRowHeight: CGFloat = 50
+    private static let rowSpacing: CGFloat = 10
+    /// Room kept under the ring on the first screen for the Custom button (it may reach into the
+    /// bottom safe area, which leaves the ring bigger).
+    @ScaledMetric(relativeTo: .headline) private var customReserve: CGFloat = 50
+    /// The Custom button's measured height. The reserve never exceeds it plus the spacing: the
+    /// scaled reserve grows with Dynamic Type faster than the button does, which shrank the ring and
+    /// its text at accessibility sizes.
+    @State private var customHeight: CGFloat = 50
 
     var body: some View {
         @Bindable var model = model
         NavigationStack(path: $model.path) {
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(spacing: 10) {
+                    VStack(spacing: Self.rowSpacing) {
                         ring
                             .id(WatchScrollTarget.top)
                         customButton
+                            .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { customHeight = $0 }
                         LazyVGrid(columns: columns, spacing: 8) {
                             ForEach(model.presets.presetsML, id: \.self) { ml in
                                 presetButton(ml)
@@ -87,7 +94,7 @@ private struct WatchMainScreen: View {
         .aspectRatio(1, contentMode: .fit)
         // As big as fits while the Custom button still shows under it on the first screen.
         .containerRelativeFrame(.horizontal) { width, _ in width * 0.8 }
-        .containerRelativeFrame(.vertical) { height, _ in max(height - customRowHeight, 60) }
+        .containerRelativeFrame(.vertical) { height, _ in max(height - min(customReserve, customHeight + Self.rowSpacing), 60) }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(WatchCopy.ringLabel)
         .accessibilityValue(model.progress.accessibilityValue)

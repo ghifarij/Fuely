@@ -26,7 +26,7 @@ struct FuelyWatchApp: App {
         let health: (any WatchWaterHealth)? = LiveHealthKitClient.isAvailable ? LiveHealthKitClient() : nil
         let model = WatchModel(health: health, cache: WatchContextCache(defaults: .standard),
                                haptics: { WatchHaptics.play($0) },
-                                   announce: { AccessibilityNotification.Announcement($0).post() })
+                               announce: { AccessibilityNotification.Announcement($0).post() })
         _model = State(initialValue: model)
         WatchPhoneConnector.shared.start(model: model)
     }
