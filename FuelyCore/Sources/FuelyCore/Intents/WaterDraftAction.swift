@@ -1,9 +1,9 @@
 import Foundation
-import WidgetKit
 
 /// The work behind the widget amount picker's App Intents (DECISIONS W6b). Each button writes the
-/// tiny draft file in the App Group store and reloads the widgets; ✓ then logs through
-/// `LogWaterAction` (store first, HealthKit later).
+/// tiny draft file in the App Group store and reloads only the widgets with a picker
+/// (`FuelyWidgetKind.picker`, not Fuely Text); ✓ then logs through `LogWaterAction` (store first,
+/// HealthKit later), which reloads every widget.
 ///
 /// The `AppIntent` types live in the app and widget targets (`FuelyWidgets/Shared`), not here,
 /// for the same reason as `LogWaterIntent` (iOS 26's linkd rejects package-defined intents).
@@ -19,7 +19,7 @@ public enum WaterDraftAction {
                 draft = WaterDraft.apply(change, to: draft, settings: settings, now: now)
                 return draft
             }
-            if reload { WidgetCenter.shared.reloadAllTimelines() }
+            if reload { WidgetReload.picker.perform() }
             return draft
         }
     }
@@ -48,7 +48,8 @@ public enum WaterDraftAction {
         defer { FuelySignpost.end(signpost) }
         let store = try FuelyStore.appGroup()
         guard let amount = try takeCommit(store: store, now: now) else {
-            WidgetCenter.shared.reloadAllTimelines()
+            // Nothing logged (stale or double tap): only the picker closes.
+            WidgetReload.picker.perform()
             return nil
         }
         // Reloads the widgets itself.
@@ -64,7 +65,6 @@ extension WaterDraft.Change {
         case .start: "start"
         case .adjust: "adjust"
         case .set: "set"
-        case .cyclePreset: "cyclePreset"
         case .cancel: "cancel"
         }
     }

@@ -2,9 +2,9 @@ import AppIntents
 import FuelyCore
 
 // The widget amount picker's buttons (DECISIONS W6b): (+) opens it, − / + / presets change the
-// amount, ✓ logs, ✕ cancels. Each intent writes the small draft file in the App Group store and
-// reloads the widgets (logic in FuelyCore `WaterDraftAction`); they run in the widget process and
-// never open the app. Like `LogWaterIntent`, these are compiled into both the app and the widget
+// amount (Home Screen only), ✓ logs, ✕ cancels. Each intent writes the small draft file in the App
+// Group store and reloads the widgets with a picker (logic in FuelyCore `WaterDraftAction`); they
+// run in the widget process and never open the app. Like `LogWaterIntent`, these are compiled into both the app and the widget
 // extension, because iOS 26's linkd rejects intents declared in the FuelyCore package.
 // Hidden from Shortcuts: they only make sense as widget buttons.
 
@@ -21,7 +21,7 @@ struct StartWaterDraftIntent: AppIntent {
     }
 }
 
-/// − / + in the picker.
+/// − / + in the Home Screen picker.
 struct AdjustWaterDraftIntent: AppIntent {
     static var title: LocalizedStringResource { "Change Water Amount" }
     static var isDiscoverable: Bool { false }
@@ -57,19 +57,6 @@ struct SetWaterDraftIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         try FuelySignpost.interval("Widget intent", "set") { try WaterDraftAction.apply(.set(amountML)) }
-        return .result()
-    }
-}
-
-/// Tapping the amount on Fuely Circle: 150 → 250 → 400 → 500 → 150.
-struct CycleWaterDraftIntent: AppIntent {
-    static var title: LocalizedStringResource { "Next Water Amount" }
-    static var isDiscoverable: Bool { false }
-
-    init() {}
-
-    func perform() async throws -> some IntentResult {
-        try FuelySignpost.interval("Widget intent", "cycle") { try WaterDraftAction.apply(.cyclePreset) }
         return .result()
     }
 }

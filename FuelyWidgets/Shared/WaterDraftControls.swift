@@ -3,7 +3,8 @@ import FuelyCore
 import SwiftUI
 import WidgetKit
 
-// The in-widget amount picker (DECISIONS W6b): `✕  −  250 ml  +  ✓`. Each control is a
+// The in-widget amount picker (DECISIONS W6b): `✕  −  250 ml  +  ✓` on the Home Screen,
+// `✕  250 ml  ✓` on the lock screen (no − / +). Each control is a
 // `Button(intent:)` (WaterDraftIntents.swift). Full color uses the brand aqua on the ocean
 // gradient; the tinted / clear Home Screen and the lock screen draw in primary with the main
 // action in the accent group (G7).
@@ -209,75 +210,75 @@ struct HomeDraftTitle: View {
 
 // MARK: - Lock screen
 
-/// Fuely Line and Fuely Rings while picking (`accessoryRectangular`): one row
-/// `✕  −  250  +  ✓` with "ml" under the number. ✕ is an outlined circle, − / + filled, ✓ a
-/// larger filled circle in the accent group, so each control stays distinct in vibrant mode.
+/// Fuely Line and Fuely Rings while picking (`accessoryRectangular`): `✕   250 ml   ✓`
+/// (DECISIONS W6b). No − / +: the amount is the Settings widget amount (or the shared draft's,
+/// if a Home Screen picker changed it). ✕ is an outlined circle, ✓ a larger filled circle in the
+/// accent group, so the two read apart in vibrant mode. Both sit in equal side columns, the full
+/// slot height, so the amount stays centred and each tap target is at least 44 × 44 pt.
 struct AccessoryDraftPicker: View {
     let draft: WaterDraft
 
+    /// Side column width: 44 pt hit area, leaving ~70 pt for the amount in a 158–160 pt slot.
+    private static let sideWidth: CGFloat = 44
+
     var body: some View {
         HStack(spacing: 0) {
-            glyph(.cancel, "xmark.circle", size: 20)
-            glyph(.decrease, "minus.circle.fill", size: 21)
-            VStack(spacing: -3) {
+            DraftButton(control: .cancel, draft: draft) {
+                Image(systemName: "xmark.circle")
+                    .font(.system(size: 25, weight: .medium))
+                    .opacity(0.85)
+                    .frame(width: Self.sideWidth)
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
+            }
+            VStack(spacing: -4) {
                 Text(WidgetCopy.draftAmount(draft.amountML))
-                    .font(.system(size: 20, weight: .bold, design: .rounded))
+                    .font(.system(size: 28, weight: .bold, design: .rounded))
                     .monospacedDigit()
-                    .minimumScaleFactor(0.7)
                 Text(WidgetCopy.draftUnit)
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
                     .opacity(0.8)
             }
             .lineLimit(1)
-            .padding(.horizontal, 2)
-            .frame(minWidth: 36, maxWidth: .infinity)
+            .minimumScaleFactor(0.7)
+            .frame(maxWidth: .infinity)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(WidgetCopy.draftAmountAccessibility(draft.amountML))
-            glyph(.increase, "plus.circle.fill", size: 21)
-            glyph(.commit, "checkmark.circle.fill", size: 25, accented: true)
+            DraftButton(control: .commit, draft: draft) {
+                Image(systemName: "checkmark.circle.fill")
+                    .font(.system(size: 30, weight: .semibold))
+                    .widgetAccentable()
+                    .frame(width: Self.sideWidth)
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
-
-    private func glyph(_ control: DraftControl, _ symbol: String, size: CGFloat, accented: Bool = false) -> some View {
-        DraftButton(control: control, draft: draft) {
-            Image(systemName: symbol)
-                .font(.system(size: size, weight: .semibold))
-                .widgetAccentable(accented)
-                .opacity(control.isEnabled(draft) ? 1 : 0.35)
-                // 28 pt wide where the slot allows (a 6.1" iPhone's ~160 pt slot), narrower rather
-                // than running off the right edge on a smaller slot.
-                .frame(minWidth: 22, maxWidth: 28, minHeight: 44)
-                .contentShape(Rectangle())
-        }
-    }
 }
 
-/// Fuely Circle (water) while picking (`accessoryCircular`): the top half is the amount, tap it to
-/// cycle 150 → 250 → 400 → 500; the bottom half is ✕ (left) and ✓ (right). It also closes by
-/// itself after ~2 min.
+/// Fuely Circle (water) while picking (`accessoryCircular`): the top half shows the amount (not a
+/// button: the lock screen picker has no amount controls, W6b); the bottom half is ✕ (left) and ✓
+/// (right). It also closes by itself after ~2 min.
 struct CircleDraftPicker: View {
     let draft: WaterDraft
 
     var body: some View {
         VStack(spacing: 0) {
-            Button(intent: CycleWaterDraftIntent()) {
-                VStack(spacing: -3) {
-                    Text(WidgetCopy.draftAmount(draft.amountML))
-                        .font(.system(size: 19, weight: .bold, design: .rounded))
-                        .monospacedDigit()
-                        .minimumScaleFactor(0.6)
-                    Text(WidgetCopy.draftUnit)
-                        .font(.system(size: 9, weight: .bold, design: .rounded))
-                        .opacity(0.8)
-                }
-                .lineLimit(1)
-                .padding(.top, 6)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Rectangle())
+            VStack(spacing: -3) {
+                Text(WidgetCopy.draftAmount(draft.amountML))
+                    .font(.system(size: 19, weight: .bold, design: .rounded))
+                    .monospacedDigit()
+                    .minimumScaleFactor(0.6)
+                Text(WidgetCopy.draftUnit)
+                    .font(.system(size: 9, weight: .bold, design: .rounded))
+                    .opacity(0.8)
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(WidgetCopy.cycleAccessibility(draft.amountML))
+            .lineLimit(1)
+            .padding(.top, 6)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(WidgetCopy.draftAmountAccessibility(draft.amountML))
 
             HStack(spacing: 0) {
                 DraftButton(control: .cancel, draft: draft) {

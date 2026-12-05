@@ -1,5 +1,4 @@
 import Foundation
-import WidgetKit
 
 /// The work behind the "Log Water (amount)" App Intent (DECISIONS W5c) and the widget (+) button.
 /// Writes to the App Group store first, syncs to HealthKit when this process may use it (the app,
@@ -49,7 +48,7 @@ public enum LogWaterAction {
         defer { FuelySignpost.end(signpost) }
         let store = try FuelyStore.appGroup()
         try await WaterLogService.current(store: store).log(amountML: amountML, at: now)
-        WidgetCenter.shared.reloadAllTimelines()
+        WidgetReload.all.perform()
         await ReminderScheduler(store: store).rescheduleQuietly(now: now)
         let summary = try store.todaySummary(now: now, calendar: .current)
         return summary.water.totalML

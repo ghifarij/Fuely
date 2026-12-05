@@ -7,7 +7,7 @@ import WidgetKit
 /// background and the rings and button move to the accent group (G7). Tap outside (+) opens Today.
 /// (+) turns the widget into the amount picker (W6b) until ✓, ✕ or ~2 min pass.
 struct FuelyHomeWidget: Widget {
-    static let kind = "FuelyHome"
+    static let kind = FuelyWidgetKind.home
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: Self.kind, provider: FuelyProvider()) { entry in

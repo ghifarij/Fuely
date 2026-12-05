@@ -3,13 +3,16 @@ import FuelyCore
 import XCTest
 
 /// What one widget picker tap costs in the widget process (docs/PERFORMANCE.md): the intent writes
-/// the draft, then `reloadAllTimelines` makes each of the 5 widget kinds load the store and build a
-/// timeline until midnight. Synthetic data at three history sizes (`HistorySize`).
+/// the draft, then each widget kind with a picker (`FuelyWidgetKind.picker`) loads the store and
+/// builds a timeline (picker open: now + expiry). ✓ and other logging reload every kind, which then
+/// build the full Idle timeline until midnight. Synthetic data at three history sizes (`HistorySize`).
 ///
 /// Not part of the normal test run: only the FuelyPerformance scheme runs this target.
 final class WidgetPerformanceTests: XCTestCase {
-    /// Widget kinds that reload on every `reloadAllTimelines`: Text, Line, Rings, Circle, Home.
-    static let widgetKinds = 5
+    /// Widget kinds that reload after a log (`reloadAllTimelines`): Text, Line, Rings, Circle, Home.
+    static let allKinds = FuelyWidgetKind.all.count
+    /// Widget kinds that reload after a picker tap: Line, Rings, Circle, Home.
+    static let pickerKinds = FuelyWidgetKind.picker.count
 
     private var stores: [FuelyStore] = []
 
@@ -19,9 +22,11 @@ final class WidgetPerformanceTests: XCTestCase {
         super.tearDown()
     }
 
-    private func makeStore(_ size: HistorySize, allPending: Bool = false) throws -> FuelyStore {
+    /// The fixture's store has the picker open (`PerfFixture.activeDraft`); `idle` removes the draft.
+    private func makeStore(_ size: HistorySize, allPending: Bool = false, idle: Bool = false) throws -> FuelyStore {
         let store = try PerfFixture.makeStore(size, allPending: allPending)
         stores.append(store)
+        if idle { try store.updateWaterDraft { $0 = nil } }
         return store
     }
 
@@ -70,30 +75,47 @@ final class WidgetPerformanceTests: XCTestCase {
         }
     }
 
-    // MARK: One widget timeline (load + entries until midnight), and 5 of them (reloadAllTimelines)
+    // MARK: One widget timeline (load + entries), picker open and Idle
 
+    /// Picker open (what a picker tap reloads): now + the expiry.
     func testTimelineWeek() throws { try measureTimelines(.week, count: 1) }
     func testTimelineYear() throws { try measureTimelines(.year, count: 1) }
     func testTimelineThreeYears() throws { try measureTimelines(.threeYears, count: 1) }
-    func testReloadAllWeek() throws { try measureTimelines(.week, count: Self.widgetKinds) }
-    func testReloadAllYear() throws { try measureTimelines(.year, count: Self.widgetKinds) }
-    func testReloadAllThreeYears() throws { try measureTimelines(.threeYears, count: Self.widgetKinds) }
+    /// Idle (after ✓ / ✕, or any other reload): every 15 min until midnight.
+    func testTimelineIdleWeek() throws { try measureTimelines(.week, count: 1, idle: true) }
+    func testTimelineIdleYear() throws { try measureTimelines(.year, count: 1, idle: true) }
+    func testTimelineIdleThreeYears() throws { try measureTimelines(.threeYears, count: 1, idle: true) }
+
+    // MARK: One picker tap's reload (4 picker kinds, picker open) and one log's (5 kinds, Idle)
+
+    func testPickerTapReloadWeek() throws { try measureTimelines(.week, count: Self.pickerKinds) }
+    func testPickerTapReloadYear() throws { try measureTimelines(.year, count: Self.pickerKinds) }
+    func testPickerTapReloadThreeYears() throws { try measureTimelines(.threeYears, count: Self.pickerKinds) }
+    func testReloadAllIdleWeek() throws { try measureTimelines(.week, count: Self.allKinds, idle: true) }
+    func testReloadAllIdleYear() throws { try measureTimelines(.year, count: Self.allKinds, idle: true) }
+    func testReloadAllIdleThreeYears() throws { try measureTimelines(.threeYears, count: Self.allKinds, idle: true) }
 
     /// The timeline build without the store load (summaries only), 3 years: how much is CPU work
-    /// over the in-memory log.
-    func testTimelineEntriesOnlyThreeYears() throws {
-        let store = try makeStore(.threeYears)
+    /// over the in-memory log. Picker open, then Idle.
+    func testTimelineEntriesOnlyThreeYears() throws { try measureEntriesOnly(idle: false) }
+    func testTimelineEntriesOnlyIdleThreeYears() throws { try measureEntriesOnly(idle: true) }
+
+    private func measureEntriesOnly(idle: Bool) throws {
+        let store = try makeStore(.threeYears, idle: idle)
         let state = try WidgetTimelineState.load(from: store)
         measure(metrics: readMetrics, options: options) {
             _ = state.timelineMoments(now: PerfFixture.now, calendar: PerfFixture.calendar)
         }
     }
 
-    private func measureTimelines(_ size: HistorySize, count: Int) throws {
-        let store = try makeStore(size)
+    private func measureTimelines(_ size: HistorySize, count: Int, idle: Bool = false) throws {
+        let store = try makeStore(size, idle: idle)
         let entries = try WidgetTimelineState.load(from: store)
             .timelineMoments(now: PerfFixture.now, calendar: PerfFixture.calendar).count
-        PerfFixture.report("size=\(size.label) timelines=\(count) entriesPerTimeline=\(entries)")
+        PerfFixture.report("size=\(size.label) timelines=\(count) picker=\(idle ? "closed" : "open") "
+            + "entriesPerTimeline=\(entries) entriesPerReload=\(entries * count)")
+        // Picker open: just now and the expiry (was one entry every 15 min until midnight, 59 here).
+        if !idle { XCTAssertEqual(entries, 2) } else { XCTAssertGreaterThan(entries, 2) }
         measure(metrics: readMetrics, options: options) {
             for _ in 0..<count {
                 guard let state = try? WidgetTimelineState.load(from: store) else { continue }

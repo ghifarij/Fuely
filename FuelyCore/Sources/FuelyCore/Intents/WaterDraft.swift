@@ -3,7 +3,8 @@ import Foundation
 /// The amount being picked in a widget before it is logged (DECISIONS W6b).
 ///
 /// Idle = no draft (or a stale one). Tapping (+) starts a draft at the Settings widget amount;
-/// −/+ step it by 50 ml, presets set it, ✓ logs it and ✕ drops it. Nothing is logged before ✓.
+/// on the Home Screen −/+ step it by 50 ml and presets set it (the lock screen picker only shows
+/// the amount); ✓ logs it and ✕ drops it. Nothing is logged before ✓.
 /// A draft lasts `lifetime` after the last tap, then every widget reads it as Idle again.
 ///
 /// One draft is shared by all widgets: they all show the picker while it is active. That is the
@@ -19,8 +20,6 @@ public struct WaterDraft: Codable, Sendable, Hashable {
     public static let lifetime: TimeInterval = 120
     /// The preset chips on the medium Home Screen widget.
     public static let presetsML = [150, 250, 500]
-    /// What tapping the amount on Fuely Circle cycles through.
-    public static let circlePresetsML = [150, 250, 400, 500]
 
     public init(amountML: Int, startedAt: Date) {
         self.amountML = amountML
@@ -69,22 +68,14 @@ public struct WaterDraft: Codable, Sendable, Hashable {
     public var canDecrease: Bool { amountML > SettingsLimits.widgetDraftML.lowerBound }
     public var canIncrease: Bool { amountML < SettingsLimits.widgetDraftML.upperBound }
 
-    /// Fuely Circle's preset after `amountML`: 150 → 250 → 400 → 500 → 150. An amount between
-    /// presets goes to the next larger one.
-    public static func nextCirclePreset(after amountML: Int) -> Int {
-        circlePresetsML.first { $0 > amountML } ?? circlePresetsML[0]
-    }
-
     /// What a picker button does.
     public enum Change: Sendable, Hashable {
         /// (+) on an Idle widget: open the picker at the Settings amount.
         case start
-        /// − / +.
+        /// − / + (Home Screen pickers only; the lock screen picker has no − / +).
         case adjust(Int)
-        /// A preset chip.
+        /// A preset chip (medium Home Screen widget).
         case set(Int)
-        /// Tapping the amount on Fuely Circle.
-        case cyclePreset
         /// ✕.
         case cancel
     }
@@ -101,8 +92,6 @@ public struct WaterDraft: Codable, Sendable, Hashable {
             current = current.adjusted(by: delta)
         case .set(let amount):
             current.amountML = clamp(amount)
-        case .cyclePreset:
-            current.amountML = nextCirclePreset(after: current.amountML)
         }
         current.startedAt = now
         return current

@@ -7,7 +7,7 @@ import WidgetKit
 /// tapping the text opens the quick-log sheet (`fuely://quick-log`). The emoji are drawn at a
 /// smaller size than the values so they sit at the text's cap height instead of towering over it.
 struct FuelyLineWidget: Widget {
-    static let kind = "FuelyLine"
+    static let kind = FuelyWidgetKind.line
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: Self.kind, provider: FuelyProvider()) { entry in
