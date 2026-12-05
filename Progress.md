@@ -106,7 +106,7 @@ Status legend: ⬜ todo · 🟡 in progress · ✅ done · ⛔ blocked
   - Verified in the watchOS 11.4 simulator (SE 40 mm) with a throwaway XCUITest harness outside the repo (`XCUIDevice.rotateDigitalCrown`): before the fix 3 full turns moved 0–1 step; after it, from the main screen → Custom: starts at the default 400 ml, ¼ turn ≈ 2 steps, a full turn ≈ 10–12 (the whole range in ~1.7 turns), stops at 1 L and 50 ml, Log → Undo
   - **Undo bar simplified** (AW2): the bottom toolbar shows just "Undo" (VoiceOver "Undo, 400 milliliters"); 3 s window, success haptic, tile checkmark and "Logged … milliliters" announcement unchanged
   - 619 test cases pass (iPhone 17, iOS 26.5); watch (Debug sim, Release device) and iPhone (Release) build with no warnings
-- ⬜ (8) **On the wrist** (install: Debug on the iPhone via `devicectl`; the watch app via a direct `devicectl` install or, if that times out, the iPhone's Watch app → My Watch → Fuely):
+- ✅ (8) **On the wrist**: passed on the user's Series 10 (2026-12-05, user: "watch app is working fine"). (install: Debug on the iPhone via `devicectl`; the watch app via a direct `devicectl` install or, if that times out, the iPhone's Watch app → My Watch → Fuely):
   - Crown in the Custom editor (fixed in 7b): one click per 50 ml, end-stop haptic on reaching 50 and 1000 ml, no wrap, speed feels right (`.medium`; `.low` would be about half as fast); starts at the iPhone's widget amount each time it opens
   - Tap a preset: logs at once, success haptic, tile checkmark ~1 s, "Undo" button in the bottom bar for 3 s, page doesn't scroll; Undo removes the drink (ring drops back, `.directionDown` haptic)
   - Custom → Log returns to the main screen where it was, with the Undo bar
