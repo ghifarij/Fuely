@@ -12,14 +12,16 @@ public enum WaterDraftAction {
     @discardableResult
     public static func apply(_ change: WaterDraft.Change, store: FuelyStore, now: Date = Date(),
                              reload: Bool = true) throws -> WaterDraft? {
-        // Settings are read only to start a draft: keep the common taps to one small file.
-        let settings = change == .start ? try store.settings() : .default
-        let draft = try store.updateWaterDraft { draft -> WaterDraft? in
-            draft = WaterDraft.apply(change, to: draft, settings: settings, now: now)
+        try FuelySignpost.interval("Draft apply", change.signpostName) {
+            // Settings are read only to start a draft: keep the common taps to one small file.
+            let settings = change == .start ? try store.settings() : .default
+            let draft = try store.updateWaterDraft { draft -> WaterDraft? in
+                draft = WaterDraft.apply(change, to: draft, settings: settings, now: now)
+                return draft
+            }
+            if reload { WidgetCenter.shared.reloadAllTimelines() }
             return draft
         }
-        if reload { WidgetCenter.shared.reloadAllTimelines() }
-        return draft
     }
 
     /// Applies a picker change to the App Group store.
@@ -42,6 +44,8 @@ public enum WaterDraftAction {
     /// Returns the amount logged, or nil when nothing was logged.
     @discardableResult
     public static func commit(now: Date = Date()) async throws -> Int? {
+        let signpost = FuelySignpost.begin("Draft commit")
+        defer { FuelySignpost.end(signpost) }
         let store = try FuelyStore.appGroup()
         guard let amount = try takeCommit(store: store, now: now) else {
             WidgetCenter.shared.reloadAllTimelines()
@@ -50,5 +54,18 @@ public enum WaterDraftAction {
         // Reloads the widgets itself.
         try await LogWaterAction.perform(amountML: amount, now: now)
         return amount
+    }
+}
+
+extension WaterDraft.Change {
+    /// The case name for signposts (no amounts).
+    var signpostName: String {
+        switch self {
+        case .start: "start"
+        case .adjust: "adjust"
+        case .set: "set"
+        case .cyclePreset: "cyclePreset"
+        case .cancel: "cancel"
+        }
     }
 }

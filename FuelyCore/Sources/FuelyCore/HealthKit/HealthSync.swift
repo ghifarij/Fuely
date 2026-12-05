@@ -29,6 +29,8 @@ public struct HealthSync: Sendable {
 
     @discardableResult
     public func pushPending() async -> WaterPushResult {
+        let signpost = FuelySignpost.begin("Health push")
+        defer { FuelySignpost.end(signpost) }
         var attempted = Set<UUID>()
         var applied = 0
         var failure: (any Error)?
@@ -60,6 +62,8 @@ public struct HealthSync: Sendable {
     /// Throws when HealthKit can't be read (e.g. locked); the cached snapshot stays as it was.
     @discardableResult
     public func refresh(now: Date) async throws -> HealthSnapshot {
+        let signpost = FuelySignpost.begin("Health refresh")
+        defer { FuelySignpost.end(signpost) }
         await pushPending()
 
         let today = calendar.startOfDay(for: now)

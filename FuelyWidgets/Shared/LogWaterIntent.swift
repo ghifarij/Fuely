@@ -32,6 +32,8 @@ struct LogWaterIntent: AppIntent {
     /// Returns today's water total in ml. An amount outside 1–1000 ml is refused with
     /// "Enter 1 to 1000 ml." (DECISIONS W5b).
     func perform() async throws -> some IntentResult & ReturnsValue<Int> {
+        let signpost = FuelySignpost.begin("Widget intent", "logWater")
+        defer { FuelySignpost.end(signpost) }
         do {
             return .result(value: try await LogWaterAction.perform(amountML: amountML))
         } catch let failure as LogWaterAction.Failure {

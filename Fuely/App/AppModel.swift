@@ -213,7 +213,11 @@ final class AppModel {
     func refresh() async {
         guard !isRefreshing else { return }
         isRefreshing = true
-        defer { isRefreshing = false }
+        let signpost = FuelySignpost.begin("App refresh")
+        defer {
+            isRefreshing = false
+            FuelySignpost.end(signpost)
+        }
         if let healthKit {
             do {
                 try await HealthSync(store: store, healthKit: healthKit, calendar: calendar).refresh(now: now())

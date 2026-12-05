@@ -148,6 +148,8 @@ public struct WeekHistoryLoader: Sendable {
     /// The week containing `date`, and why HealthKit couldn't be read (nil when it was, or when
     /// there is no HealthKit client).
     public func load(weekContaining date: Date, now: Date) async throws -> (week: WeekHistory, issue: HealthSyncIssue?) {
+        let signpost = FuelySignpost.begin("Week load")
+        defer { FuelySignpost.end(signpost) }
         var health: WeekHealthData?
         var issue: HealthSyncIssue?
         if let healthKit {
@@ -157,9 +159,11 @@ public struct WeekHistoryLoader: Sendable {
                 issue = HealthSyncIssue(error)
             }
         }
-        let week = WeekHistory.make(weekContaining: date, now: now, settings: try store.settings(),
-                                    waterLog: try store.waterLog(), health: health,
-                                    snapshot: try store.healthSnapshot(), calendar: calendar, sleepConfig: sleepConfig)
+        let (settings, waterLog, snapshot) = (try store.settings(), try store.waterLog(), try store.healthSnapshot())
+        let week = FuelySignpost.interval("Week build") {
+            WeekHistory.make(weekContaining: date, now: now, settings: settings, waterLog: waterLog, health: health,
+                             snapshot: snapshot, calendar: calendar, sleepConfig: sleepConfig)
+        }
         return (week, issue)
     }
 

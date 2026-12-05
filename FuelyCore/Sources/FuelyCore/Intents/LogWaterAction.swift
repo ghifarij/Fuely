@@ -45,6 +45,8 @@ public enum LogWaterAction {
     @discardableResult
     public static func perform(amountML: Int, now: Date = Date()) async throws -> Int {
         let amountML = try validatedAmount(amountML)
+        let signpost = FuelySignpost.begin("Log water")
+        defer { FuelySignpost.end(signpost) }
         let store = try FuelyStore.appGroup()
         try await WaterLogService.current(store: store).log(amountML: amountML, at: now)
         WidgetCenter.shared.reloadAllTimelines()

@@ -166,6 +166,8 @@ struct WeekView: View {
     }
 
     private func load() async {
+        let signpost = FuelySignpost.begin("Week view load")
+        defer { FuelySignpost.end(signpost) }
         let date = calendar.date(byAdding: .day, value: 7 * weekOffset, to: now) ?? now
         guard let result = await model.week(containing: date) else {
             loadFailed = week == nil

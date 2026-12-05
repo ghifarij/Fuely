@@ -10,5 +10,8 @@ let package = Package(
     targets: [
         .target(name: "FuelyCore"),
         .testTarget(name: "FuelyCoreTests", dependencies: ["FuelyCore"]),
+        // XCTest performance tests; only in the FuelyPerformance scheme, not the normal test run
+        // (docs/PERFORMANCE.md).
+        .testTarget(name: "FuelyCorePerformanceTests", dependencies: ["FuelyCore"]),
     ]
 )

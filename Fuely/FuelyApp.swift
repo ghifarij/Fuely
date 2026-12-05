@@ -8,7 +8,15 @@ struct FuelyApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
+        LaunchSignpost.begin()
         UNUserNotificationCenter.current().delegate = NotificationPresenter.shared
+        #if DEBUG
+        // UI performance tests and simulator checks: sample data, no HealthKit (PerfDemo).
+        if let demo = PerfDemo.current {
+            _model = State(initialValue: demo.makeModel())
+            return
+        }
+        #endif
         let model = AppModel.live()
         _model = State(initialValue: model)
         // At launch, also when a watch message wakes the app in the background (AW4).

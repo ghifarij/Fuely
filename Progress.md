@@ -115,6 +115,10 @@ Status legend: ⬜ todo · 🟡 in progress · ✅ done · ⛔ blocked
   - VoiceOver: ring value, preset labels ("Log 250 milliliters"), "Logged … milliliters" announcement, Undo button label ("Undo, 400 milliliters"), editor amount adjustable ±50 ml
   - Look: legibility in sunlight / always-on dim, the bottom bar and buttons with Liquid Glass on watchOS 26, the Undo bar over Custom (acceptable or not)
 
+## Performance baseline — branch `feature/widget-performance`
+- ✅ Measurement harness + simulator baseline (2026-12-05), no optimizations yet. Signposts (`FuelySignpost`, subsystem `com.afgaghifari.fuely`, category Performance) on widget intents, widget timelines/snapshots, store reads/writes per file, log water, draft apply/commit, launch → Today, app/Health refresh, Week/Day loads, recap refresh. `FuelyTimelineLoader`'s composition moved unchanged into FuelyCore `WidgetTimelineState` so tests measure it. New `FuelyCorePerformanceTests` (package) + `FuelyUITests` (UI test bundle, not shipped), both only in the new `FuelyPerformance` scheme; Debug-only `-FuelyPerfDemo standard|largeLog` launch argument (`Fuely/App/PerfDemo.swift`). How to run, the on-device Instruments steps and the numbers: `docs/PERFORMANCE.md`. 619 test cases pass (iPhone 17, iOS 26.5), no warnings; Release builds, demo compiled out
+- ⬜ User: record one on-device Instruments session of the lock screen picker (docs/PERFORMANCE.md), then pick fixes
+
 ## Phase 4 wrap-up
 - ✅ On-device checklist passed on the test iPhone (2026-11-09, user): widgets added + layouts (lock/home, dark/tinted), widget (+) picker ✓/✕ + Circle cycle, app ↔ widget totals (App Group store OK), Health source = Fuely, reminders (water/workout/toggle off), past days locked, sleep scores match Apple. Shortcuts "Log Water" not tested.
 

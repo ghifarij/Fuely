@@ -16,7 +16,7 @@ struct StartWaterDraftIntent: AppIntent {
     init() {}
 
     func perform() async throws -> some IntentResult {
-        try WaterDraftAction.apply(.start)
+        try FuelySignpost.interval("Widget intent", "start") { try WaterDraftAction.apply(.start) }
         return .result()
     }
 }
@@ -36,7 +36,7 @@ struct AdjustWaterDraftIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        try WaterDraftAction.apply(.adjust(deltaML))
+        try FuelySignpost.interval("Widget intent", "adjust") { try WaterDraftAction.apply(.adjust(deltaML)) }
         return .result()
     }
 }
@@ -56,7 +56,7 @@ struct SetWaterDraftIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        try WaterDraftAction.apply(.set(amountML))
+        try FuelySignpost.interval("Widget intent", "set") { try WaterDraftAction.apply(.set(amountML)) }
         return .result()
     }
 }
@@ -69,7 +69,7 @@ struct CycleWaterDraftIntent: AppIntent {
     init() {}
 
     func perform() async throws -> some IntentResult {
-        try WaterDraftAction.apply(.cyclePreset)
+        try FuelySignpost.interval("Widget intent", "cycle") { try WaterDraftAction.apply(.cyclePreset) }
         return .result()
     }
 }
@@ -83,6 +83,8 @@ struct CommitWaterDraftIntent: AppIntent {
     init() {}
 
     func perform() async throws -> some IntentResult {
+        let signpost = FuelySignpost.begin("Widget intent", "commit")
+        defer { FuelySignpost.end(signpost) }
         try await WaterDraftAction.commit()
         return .result()
     }
@@ -96,7 +98,7 @@ struct CancelWaterDraftIntent: AppIntent {
     init() {}
 
     func perform() async throws -> some IntentResult {
-        try WaterDraftAction.apply(.cancel)
+        try FuelySignpost.interval("Widget intent", "cancel") { try WaterDraftAction.apply(.cancel) }
         return .result()
     }
 }

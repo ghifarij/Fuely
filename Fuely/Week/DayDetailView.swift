@@ -116,6 +116,8 @@ struct DayDetailView: View {
     }
 
     private func load() async {
+        let signpost = FuelySignpost.begin("Day detail load")
+        defer { FuelySignpost.end(signpost) }
         checkedAt = model.currentDate
         guard let result = await model.week(containing: date) else {
             loadFailed = day == nil
