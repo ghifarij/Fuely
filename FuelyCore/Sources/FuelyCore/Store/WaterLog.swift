@@ -174,6 +174,9 @@ public struct WaterLog: Codable, Sendable, Hashable {
     /// - Entries with queued work are left alone.
     /// - Synced entries missing from HealthKit were deleted in the Health app: removed, but only if
     ///   their sync finished before the read started (a later save may simply not be in the read).
+    /// - Entries imported from the watch (`importedAt`) whose HealthKit copy hasn't been seen yet
+    ///   are kept for `watchImportGrace` after the import, then dropped (HealthKit is the source of
+    ///   truth, AW4). If the copy arrives later, it is restored like any other sample.
     /// - HealthKit samples missing locally (e.g. after a reinstall) are added, unless a delete is
     ///   queued. Samples of deleted (tombstoned) entries are never added; their delete is queued again.
     /// `healthKitEntries` must be Fuely's own samples (`source == .fuely`); others are ignored.
@@ -190,6 +193,8 @@ public struct WaterLog: Codable, Sendable, Hashable {
                 var updated = entry
                 updated.healthKitSampleID = match.healthKitSampleID ?? entry.healthKitSampleID
                 kept.append(updated)
+            } else if let importedAt = entry.importedAt, entry.healthKitSampleID == nil {
+                if readStartedAt < importedAt.addingTimeInterval(Self.watchImportGrace) { kept.append(entry) }
             } else if entry.healthKitSampleID == nil || (entry.syncedAt ?? .distantPast) >= readStartedAt {
                 kept.append(entry)
             }
@@ -206,11 +211,48 @@ public struct WaterLog: Codable, Sendable, Hashable {
         entries = kept.sorted { $0.date < $1.date }
     }
 
-    /// Forgets synced entries older than `date`; Apple Health keeps the history.
-    /// Entries with queued work are always kept.
+    /// Forgets synced entries older than `date`; Apple Health keeps the history. Entries imported
+    /// from the watch count as synced (the watch wrote their sample). Entries with queued work are
+    /// always kept.
     public mutating func pruneSyncedEntries(before date: Date) {
         let queued = Set(pending.map(\.entryID))
-        entries.removeAll { $0.date < date && $0.healthKitSampleID != nil && !queued.contains($0.id) }
+        entries.removeAll {
+            $0.date < date && ($0.healthKitSampleID != nil || $0.importedAt != nil) && !queued.contains($0.id)
+        }
+    }
+
+    // MARK: - Watch nudges (DECISIONS AW4, AW5)
+
+    /// How long an entry imported from the watch is kept while its HealthKit copy hasn't reached
+    /// the iPhone yet. Dropping it earlier is safe (a late copy is restored), just briefly low.
+    public static let watchImportGrace: TimeInterval = 60 * 60
+
+    /// Applies a nudge from Fuely's watch app. The entry id is the HealthKit sync identifier the
+    /// watch wrote, which is also the id `HealthKitClient.waterEntries` gives that sample, so the
+    /// nudge and the HealthKit copy are one entry whichever arrives first.
+    /// - `.log`: adds a Fuely entry (deletable on the iPhone, AW5) without queuing a HealthKit save
+    ///   (the watch wrote the sample; a second save from the iPhone would be a second sample).
+    ///   Ignored when the entry is already known or was deleted.
+    /// - `.undo`: removes the entry and tombstones it, so neither a late log nudge nor the HealthKit
+    ///   copy brings it back. Queues nothing (the watch deletes its own sample). The tombstone is
+    ///   set even when the entry isn't here yet (an undo that overtook its log).
+    @discardableResult
+    public mutating func applyWatchMessage(_ message: WatchWaterMessage, receivedAt: Date) -> WatchImportOutcome {
+        let id = message.entryID
+        switch message.kind {
+        case .log:
+            if isDeleted(id) { return .alreadyDeleted }
+            if entry(id: id) != nil { return .alreadyKnown }
+            insert(WaterEntry(id: id, date: message.date, amountML: message.amountML, source: .fuely,
+                              importedAt: receivedAt))
+            return .imported
+        case .undo:
+            let existed = entry(id: id) != nil
+            entries.removeAll { $0.id == id }
+            pending.removeAll { $0.entryID == id && $0.kind == .save }
+            if !isDeleted(id) { deletedEntries[id] = receivedAt }
+            return existed ? .removed : .notFound
+        }
     }
 
     /// Forgets tombstones of entries deleted before `date`, unless their delete is still queued.
@@ -234,4 +276,21 @@ public struct WaterLog: Codable, Sendable, Hashable {
 extension DateInterval {
     /// start ≤ date < end (Foundation's `contains` includes the end).
     func containsHalfOpen(_ date: Date) -> Bool { date >= start && date < end }
+}
+
+/// What applying a watch nudge did (see `WaterLog.applyWatchMessage`).
+public enum WatchImportOutcome: Sendable, Hashable {
+    /// A new entry was added.
+    case imported
+    /// The entry was already here (a repeated nudge, or its HealthKit copy came first).
+    case alreadyKnown
+    /// The entry was deleted (tombstoned) before; it stays deleted.
+    case alreadyDeleted
+    /// Undo removed the entry.
+    case removed
+    /// Undo for an entry that isn't here; tombstoned so it never appears.
+    case notFound
+
+    /// Whether the store changed in a way the widgets and reminders should see.
+    public var changedTotals: Bool { self == .imported || self == .removed }
 }

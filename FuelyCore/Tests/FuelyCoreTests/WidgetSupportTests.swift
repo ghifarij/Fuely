@@ -148,30 +148,65 @@ import Testing
 @Suite struct WaterDraftWidgetTests {
     let cal = Calendar.test()
 
-    @Test func timelineAddsAnEntryAtTheDraftExpiry() {
+    @Test func openPickerTimelineIsJustNowAndTheExpiry() {
+        // While picking, a tap reloads the widgets: two entries per widget instead of one every
+        // 15 min until midnight. The expiry entry draws Idle and `.atEnd` then loads the full day.
         let now = cal.at(2026, 11, 4, 21, 7)
         let expiry = now.addingTimeInterval(120)
         let dates = WidgetTimelinePlan.entryDates(from: now, window: .default, calendar: cal, draftExpiry: expiry)
-        #expect(dates == [now, expiry, cal.at(2026, 11, 4, 21, 15), cal.at(2026, 11, 4, 21, 30),
-                          cal.at(2026, 11, 4, 21, 45), cal.at(2026, 11, 4, 22), cal.at(2026, 11, 5)])
+        #expect(dates == [now, expiry])
     }
 
-    @Test func timelineIgnoresAPastOrDuplicateExpiry() {
+    @Test func openPickerTimelineIsShortAllDay() {
+        // Morning, far from midnight: still two entries (the Idle plan would have ~60).
+        let now = cal.at(2026, 11, 4, 8)
+        let expiry = now.addingTimeInterval(120)
+        #expect(WidgetTimelinePlan.entryDates(from: now, window: .default, calendar: cal, draftExpiry: expiry) == [now, expiry])
+        // On a quarter-hour step the step isn't added either.
+        let onStep = cal.at(2026, 11, 4, 21, 13)
+        #expect(WidgetTimelinePlan.entryDates(from: onStep, window: .default, calendar: cal,
+                                              draftExpiry: cal.at(2026, 11, 4, 21, 15)) == [onStep, cal.at(2026, 11, 4, 21, 15)])
+    }
+
+    @Test func idleOrPastExpiryKeepsTheFullDay() {
         let now = cal.at(2026, 11, 4, 21, 13)
         let plain = WidgetTimelinePlan.entryDates(from: now, window: .default, calendar: cal)
+        #expect(plain.count > 2)
         #expect(WidgetTimelinePlan.entryDates(from: now, window: .default, calendar: cal, draftExpiry: now) == plain)
         #expect(WidgetTimelinePlan.entryDates(from: now, window: .default, calendar: cal,
                                               draftExpiry: now.addingTimeInterval(-5)) == plain)
-        #expect(WidgetTimelinePlan.entryDates(from: now, window: .default, calendar: cal,
-                                              draftExpiry: cal.at(2026, 11, 4, 21, 15)) == plain)
         #expect(WidgetTimelinePlan.entryDates(from: now, window: .default, calendar: cal, draftExpiry: nil) == plain)
     }
 
-    @Test func timelineWithExpiryOutsideTheWindowStaysIncreasing() {
+    @Test func openPickerTimelineAcrossMidnightEndsAtTheExpiry() {
         let now = cal.at(2026, 11, 4, 23, 59)
         let expiry = now.addingTimeInterval(120) // after midnight
         let dates = WidgetTimelinePlan.entryDates(from: now, window: .default, calendar: cal, draftExpiry: expiry)
-        #expect(dates == [now, cal.at(2026, 11, 5), expiry])
+        #expect(dates == [now, expiry])
+    }
+
+    // MARK: Timeline moments (what each widget entry draws)
+
+    private func state(draft: WaterDraft?) -> WidgetTimelineState {
+        WidgetTimelineState(settings: .default, waterLog: WaterLog(), snapshot: nil, draft: draft)
+    }
+
+    @Test func openPickerMomentsArePickerThenIdle() {
+        let now = cal.at(2026, 11, 4, 8)
+        let draft = WaterDraft(amountML: 300, startedAt: now.addingTimeInterval(-10))
+        let moments = state(draft: draft).timelineMoments(now: now, calendar: cal)
+        #expect(moments.map(\.date) == [now, draft.expiresAt])
+        #expect(moments.map(\.draft) == [draft, nil])
+    }
+
+    @Test func idleMomentsCoverTheDay() {
+        let now = cal.at(2026, 11, 4, 8)
+        let moments = state(draft: nil).timelineMoments(now: now, calendar: cal)
+        #expect(moments.map(\.date) == WidgetTimelinePlan.entryDates(from: now, window: .default, calendar: cal))
+        #expect(moments.allSatisfy { $0.draft == nil })
+        // A stale draft is Idle too.
+        let stale = WaterDraft(amountML: 300, startedAt: now.addingTimeInterval(-121))
+        #expect(state(draft: stale).timelineMoments(now: now, calendar: cal).count == moments.count)
     }
 
     @Test func pickerWords() {
@@ -187,8 +222,25 @@ import Testing
         #expect(WidgetCopy.increaseAccessibility == "Increase by 50 milliliters")
         #expect(WidgetCopy.draftAmountAccessibility(250) == "250 milliliters")
         #expect(WidgetCopy.presetAccessibility(500) == "Set 500 milliliters")
-        #expect(WidgetCopy.cycleAccessibility(250) == "250 milliliters. Tap for another amount")
         #expect(WidgetCopy.addAccessibility(amountML: 400) == "Log 400 milliliters of water")
         #expect(WidgetCopy.startAccessibility == "Log water, choose an amount")
+    }
+}
+
+/// Which widgets a reload touches (docs/PERFORMANCE.md): the kind strings must never change, or the
+/// user's placed widgets disappear.
+@Suite struct FuelyWidgetKindTests {
+    @Test func kindStringsAreStable() {
+        #expect(FuelyWidgetKind.text == "FuelyText")
+        #expect(FuelyWidgetKind.line == "FuelyLine")
+        #expect(FuelyWidgetKind.rings == "FuelyRings")
+        #expect(FuelyWidgetKind.circle == "FuelyCircle")
+        #expect(FuelyWidgetKind.home == "FuelyHome")
+    }
+
+    @Test func pickerKindsAreTheWidgetsWithAPicker() {
+        #expect(FuelyWidgetKind.picker == ["FuelyLine", "FuelyRings", "FuelyCircle", "FuelyHome"])
+        #expect(!FuelyWidgetKind.picker.contains(FuelyWidgetKind.text))
+        #expect(FuelyWidgetKind.all == ["FuelyText", "FuelyLine", "FuelyRings", "FuelyCircle", "FuelyHome"])
     }
 }

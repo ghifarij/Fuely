@@ -91,6 +91,14 @@ public final class FuelyStore: Sendable {
 
     // MARK: HealthKit snapshot (widget cache)
 
+    /// Applies a nudge from the watch app to the water log (DECISIONS AW4); see
+    /// `WaterLog.applyWatchMessage`. The caller reloads widgets and reschedules reminders when
+    /// `changedTotals`.
+    @discardableResult
+    public func applyWatchMessage(_ message: WatchWaterMessage, receivedAt: Date) throws -> WatchImportOutcome {
+        try updateWaterLog { $0.applyWatchMessage(message, receivedAt: receivedAt) }
+    }
+
     public func healthSnapshot() throws -> HealthSnapshot? {
         try read(.healthSnapshot, default: HealthSnapshot?.none)
     }
@@ -164,17 +172,21 @@ public final class FuelyStore: Sendable {
     }
 
     private func read<T: Codable>(_ file: File, default defaultValue: T) throws -> T {
-        try coordinate(file, writing: false) { url in try load(url, default: defaultValue) }
+        try FuelySignpost.interval("Store read", file.rawValue) {
+            try coordinate(file, writing: false) { url in try load(url, default: defaultValue) }
+        }
     }
 
     private func update<T: Codable, R>(_ file: File, default defaultValue: T, _ body: (inout T) throws -> R) throws -> R {
-        try coordinate(file, writing: true) { url in
-            var value = try load(url, default: defaultValue)
-            let result = try body(&value)
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            let data = try Self.encoder.encode(value)
-            try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
-            return result
+        try FuelySignpost.interval("Store write", file.rawValue) {
+            try coordinate(file, writing: true) { url in
+                var value = try load(url, default: defaultValue)
+                let result = try body(&value)
+                try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+                let data = try Self.encoder.encode(value)
+                try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                return result
+            }
         }
     }
 

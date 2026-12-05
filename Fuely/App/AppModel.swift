@@ -44,6 +44,9 @@ final class AppModel {
     /// Whether iOS shows Fuely's notifications (Settings → Reminders).
     private(set) var notificationPermission: NotificationPermission = .allowed
     @ObservationIgnored private var rescheduleTask: Task<Void, Never>?
+    /// Called with the watch's context (goal, default amount) after every reload; the connector
+    /// sends it when it changed (DECISIONS AW6).
+    @ObservationIgnored var watchContextDidChange: ((WatchContext) -> Void)?
 
     /// The weekly recap on screen and what waits behind the quick-log sheet (DECISIONS WR7, WR9).
     private var recapFlow = WeeklyRecapFlow()
@@ -189,6 +192,7 @@ final class AppModel {
             todayEntries = waterLog.entries(onDayOf: date, calendar: calendar).sorted { $0.date > $1.date }
             undoCandidate = waterLog.undoCandidate(now: date, calendar: calendar)
             storeError = nil
+            watchContextDidChange?(WatchContext(settings: settings))
         } catch {
             Self.log.error("Store read failed: \(error.localizedDescription)")
             storeError = "Couldn't read your Fuely data."
@@ -209,7 +213,11 @@ final class AppModel {
     func refresh() async {
         guard !isRefreshing else { return }
         isRefreshing = true
-        defer { isRefreshing = false }
+        let signpost = FuelySignpost.begin("App refresh")
+        defer {
+            isRefreshing = false
+            FuelySignpost.end(signpost)
+        }
         if let healthKit {
             do {
                 try await HealthSync(store: store, healthKit: healthKit, calendar: calendar).refresh(now: now())
@@ -306,6 +314,21 @@ final class AppModel {
             storeError = "Couldn't save that drink. Please try again."
             return nil
         }
+    }
+
+    /// A nudge from the watch app (DECISIONS AW4, AW4a): imports the drink logged there (the watch
+    /// already saved it to HealthKit, so nothing is queued) or removes the one undone there. When the
+    /// totals changed, the widgets and reminders follow as after any other log.
+    func applyWatchMessage(_ message: WatchWaterMessage) async {
+        do {
+            guard try store.applyWatchMessage(message, receivedAt: now()).changedTotals else { return }
+        } catch {
+            Self.log.error("Watch import failed: \(error.localizedDescription)")
+            return
+        }
+        reload()
+        reloadWidgets()
+        await rescheduleReminders()
     }
 
     /// Undo: removes today's newest Fuely entry (DECISIONS W7).

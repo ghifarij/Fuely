@@ -4,10 +4,10 @@ import WidgetKit
 
 /// Fuely Circle (DECISIONS G4): `accessoryCircular`, configurable. Water = ring with (+) (the whole
 /// circle is the button, too small for a separate tap target), sleep score, or workouts x/y
-/// (tap opens Today). Water's (+) opens the amount picker (W6b, `CircleDraftPicker`): tap the
-/// amount to cycle presets, ✓ logs, ✕ cancels.
+/// (tap opens Today). Water's (+) opens the amount picker (W6b, `CircleDraftPicker`): the amount
+/// on top, ✕ cancels, ✓ logs.
 struct FuelyCircleWidget: Widget {
-    static let kind = "FuelyCircle"
+    static let kind = FuelyWidgetKind.circle
 
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: Self.kind, intent: FuelyCircleConfiguration.self, provider: FuelyCircleProvider()) { entry in

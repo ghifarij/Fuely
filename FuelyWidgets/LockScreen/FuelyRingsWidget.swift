@@ -5,7 +5,7 @@ import WidgetKit
 /// Fuely Rings (DECISIONS G3): `accessoryRectangular`, three mini rings (water, sleep, workouts)
 /// + (+). Tapping outside the button opens Today. (+) opens the amount picker (W6b).
 struct FuelyRingsWidget: Widget {
-    static let kind = "FuelyRings"
+    static let kind = FuelyWidgetKind.rings
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: Self.kind, provider: FuelyProvider()) { entry in

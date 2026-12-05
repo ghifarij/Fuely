@@ -18,15 +18,20 @@ public struct WaterEntry: Codable, Sendable, Hashable, Identifiable {
     /// When Fuely last saw this entry stored in HealthKit (its save finished, or a read found it).
     /// A read that started earlier can't prove the sample is gone.
     public var syncedAt: Date?
+    /// Set when the entry was logged on Fuely's watch app and imported on the iPhone from the watch's
+    /// nudge (DECISIONS AW4): the watch wrote the HealthKit sample, so the iPhone never saves one.
+    /// Until that sample reaches the iPhone's HealthKit, `healthKitSampleID` stays nil.
+    public var importedAt: Date?
 
     public init(id: UUID = UUID(), date: Date, amountML: Int, source: WaterSource = .fuely,
-                healthKitSampleID: UUID? = nil, syncedAt: Date? = nil) {
+                healthKitSampleID: UUID? = nil, syncedAt: Date? = nil, importedAt: Date? = nil) {
         self.id = id
         self.date = date
         self.amountML = amountML
         self.source = source
         self.healthKitSampleID = healthKitSampleID
         self.syncedAt = syncedAt
+        self.importedAt = importedAt
     }
 
     public var isDeletable: Bool { source == .fuely }
@@ -34,7 +39,7 @@ public struct WaterEntry: Codable, Sendable, Hashable, Identifiable {
 
 extension WaterEntry {
     private enum CodingKeys: String, CodingKey {
-        case id, date, amountML, source, healthKitSampleID, syncedAt
+        case id, date, amountML, source, healthKitSampleID, syncedAt, importedAt
     }
 
     /// Tolerant: missing fields take defaults, unknown ones are ignored (schema evolution).
@@ -45,7 +50,8 @@ extension WaterEntry {
                   amountML: try c.decodeIfPresent(Int.self, forKey: .amountML) ?? 0,
                   source: (try? c.decodeIfPresent(WaterSource.self, forKey: .source)) ?? .fuely,
                   healthKitSampleID: try c.decodeIfPresent(UUID.self, forKey: .healthKitSampleID),
-                  syncedAt: try c.decodeIfPresent(Date.self, forKey: .syncedAt))
+                  syncedAt: try c.decodeIfPresent(Date.self, forKey: .syncedAt),
+                  importedAt: try c.decodeIfPresent(Date.self, forKey: .importedAt))
     }
 }
 

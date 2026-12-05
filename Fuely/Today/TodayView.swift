@@ -34,6 +34,7 @@ struct TodayView: View {
             DayDetailView(date: model.currentDate)
         }
         .refreshable { await model.refresh() }
+        .onAppear { LaunchSignpost.todayDidAppear() }
         // Pace moves with the clock (DECISIONS W8): re-derive each minute, no HealthKit reads.
         .task { await model.runMinuteTicks() }
     }

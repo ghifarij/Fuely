@@ -13,16 +13,15 @@ public enum WidgetTimelinePlan {
     /// timeline should reload after the last date (`.atEnd`), i.e. just after midnight.
     /// Outside the window pace doesn't change, so no entries are spent there.
     ///
-    /// `draftExpiry` (DECISIONS W6b): when an amount picker is open, an extra entry at its expiry
-    /// turns the widget back to Idle without a reload.
+    /// `draftExpiry` (DECISIONS W6b): while an amount picker is open the timeline is just `now`
+    /// and the expiry, where the widget draws Idle again; with `.atEnd` WidgetKit then asks for
+    /// the full Idle timeline. Every picker tap reloads the widgets, so a short picker timeline
+    /// keeps each tap to two rendered entries per widget instead of one every 15 min until
+    /// midnight (docs/PERFORMANCE.md). No expiry, or one not after `now`: the full Idle plan.
     public static func entryDates(from now: Date, window: DrinkingWindow, calendar: Calendar,
                                   step: TimeInterval = defaultStep, draftExpiry: Date?) -> [Date] {
-        var dates = entryDates(from: now, window: window, calendar: calendar, step: step)
-        if let draftExpiry, draftExpiry > now, !dates.contains(draftExpiry) {
-            dates.append(draftExpiry)
-            dates.sort()
-        }
-        return dates
+        if let draftExpiry, draftExpiry > now { return [now, draftExpiry] }
+        return entryDates(from: now, window: window, calendar: calendar, step: step)
     }
 
     public static func entryDates(from now: Date, window: DrinkingWindow, calendar: Calendar,
@@ -205,11 +204,6 @@ public enum WidgetCopy {
 
     /// A preset chip: "Set 500 milliliters".
     public static func presetAccessibility(_ ml: Int) -> String { "Set \(FuelyFormat.waterSpoken(ml))" }
-
-    /// Fuely Circle's amount, which cycles the presets.
-    public static func cycleAccessibility(_ ml: Int) -> String {
-        "\(FuelyFormat.waterSpoken(ml)). Tap for another amount"
-    }
 
     /// ✓ (and the Shortcuts-style log) for VoiceOver: "Log 250 milliliters of water".
     public static func addAccessibility(amountML: Int) -> String {

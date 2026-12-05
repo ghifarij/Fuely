@@ -13,6 +13,9 @@
 		FE0420113100000000C7954F /* FuelyCore in Frameworks */ = {isa = PBXBuildFile; productRef = FE0420103100000000C7954F /* FuelyCore */; };
 		FE0420133100000000C7954F /* FuelyCore in Frameworks */ = {isa = PBXBuildFile; productRef = FE0420123100000000C7954F /* FuelyCore */; };
 		FE0420153100000000C7954F /* FuelyCore in Frameworks */ = {isa = PBXBuildFile; productRef = FE0420143100000000C7954F /* FuelyCore */; };
+		FE04210B3100000000C7954F /* FuelyCore in Frameworks */ = {isa = PBXBuildFile; productRef = FE04210A3100000000C7954F /* FuelyCore */; };
+		FE04210F3100000000C7954F /* FuelyWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = FE0421013100000000C7954F /* FuelyWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		FE04220D3100000000C7954F /* FuelyCore in Frameworks */ = {isa = PBXBuildFile; productRef = FE04220C3100000000C7954F /* FuelyCore */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -22,6 +25,20 @@
 			proxyType = 1;
 			remoteGlobalIDString = FE041F1930A02DD100C7954F;
 			remoteInfo = FuelyWidgetsExtension;
+		};
+		FE04210C3100000000C7954F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FE041F0030A02D8F00C7954F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FE0421033100000000C7954F;
+			remoteInfo = FuelyWatch;
+		};
+		FE0422013100000000C7954F /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FE041F0030A02D8F00C7954F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = FE041F0730A02D8F00C7954F;
+			remoteInfo = Fuely;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -35,6 +52,17 @@
 			);
 			name = "Embed Foundation Extensions";
 		};
+		FE04210E3100000000C7954F /* Embed Watch Content */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
+			dstSubfolderSpec = 16;
+			files = (
+				FE04210F3100000000C7954F /* FuelyWatch.app in Embed Watch Content */,
+			);
+			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -46,6 +74,8 @@
 		FE041F5030A02E6F00C7954F /* FuelyWidgetsExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = FuelyWidgetsExtension.entitlements; sourceTree = "<group>"; };
 		FE0420023100000000C7954F /* FuelyCore */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = FuelyCore; sourceTree = "<group>"; };
 		FE0420A03100000000C7954F /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
+		FE0421013100000000C7954F /* FuelyWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FuelyWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FE0422023100000000C7954F /* FuelyUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FuelyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -96,6 +126,16 @@
 			path = FuelyTests;
 			sourceTree = "<group>";
 		};
+		FE0421023100000000C7954F /* FuelyWatch */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = FuelyWatch;
+			sourceTree = "<group>";
+		};
+		FE0422033100000000C7954F /* FuelyUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = FuelyUITests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -119,6 +159,18 @@
 				FE0420153100000000C7954F /* FuelyCore in Frameworks */,
 			);
 		};
+		FE0421053100000000C7954F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				FE04210B3100000000C7954F /* FuelyCore in Frameworks */,
+			);
+		};
+		FE0422043100000000C7954F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				FE04220D3100000000C7954F /* FuelyCore in Frameworks */,
+			);
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -130,7 +182,9 @@
 				FE0420023100000000C7954F /* FuelyCore */,
 				FE041F0A30A02D8F00C7954F /* Fuely */,
 				FE041F2030A02DD200C7954F /* FuelyWidgets */,
+				FE0421023100000000C7954F /* FuelyWatch */,
 				FE041F3730A02DD800C7954F /* FuelyTests */,
+				FE0422033100000000C7954F /* FuelyUITests */,
 				FE041F1B30A02DD200C7954F /* Frameworks */,
 				FE041F0930A02D8F00C7954F /* Products */,
 			);
@@ -150,6 +204,8 @@
 				FE041F0830A02D8F00C7954F /* Fuely.app */,
 				FE041F1A30A02DD200C7954F /* FuelyWidgetsExtension.appex */,
 				FE041F3630A02DD800C7954F /* FuelyTests.xctest */,
+				FE0421013100000000C7954F /* FuelyWatch.app */,
+				FE0422023100000000C7954F /* FuelyUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -174,11 +230,13 @@
 				FE041F0530A02D8F00C7954F /* Frameworks */,
 				FE041F0630A02D8F00C7954F /* Resources */,
 				FE041F3130A02DD200C7954F /* Embed Foundation Extensions */,
+				FE04210E3100000000C7954F /* Embed Watch Content */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				FE041F2B30A02DD200C7954F /* PBXTargetDependency */,
+				FE04210D3100000000C7954F /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				FE041F0A30A02D8F00C7954F /* Fuely */,
@@ -233,6 +291,51 @@
 			productReference = FE041F3630A02DD800C7954F /* FuelyTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		FE0421033100000000C7954F /* FuelyWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FE0421073100000000C7954F /* Build configuration list for PBXNativeTarget "FuelyWatch" */;
+			buildPhases = (
+				FE0421043100000000C7954F /* Sources */,
+				FE0421053100000000C7954F /* Frameworks */,
+				FE0421063100000000C7954F /* Resources */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				FE0421023100000000C7954F /* FuelyWatch */,
+			);
+			name = FuelyWatch;
+			packageProductDependencies = (
+				FE04210A3100000000C7954F /* FuelyCore */,
+			);
+			productName = FuelyWatch;
+			productReference = FE0421013100000000C7954F /* FuelyWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		FE0422083100000000C7954F /* FuelyUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FE04220B3100000000C7954F /* Build configuration list for PBXNativeTarget "FuelyUITests" */;
+			buildPhases = (
+				FE0422053100000000C7954F /* Sources */,
+				FE0422043100000000C7954F /* Frameworks */,
+				FE0422063100000000C7954F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				FE0422073100000000C7954F /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				FE0422033100000000C7954F /* FuelyUITests */,
+			);
+			name = FuelyUITests;
+			packageProductDependencies = (
+				FE04220C3100000000C7954F /* FuelyCore */,
+			);
+			productName = FuelyUITests;
+			productReference = FE0422023100000000C7954F /* FuelyUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -251,6 +354,13 @@
 					};
 					FE041F3530A02DD800C7954F = {
 						CreatedOnToolsVersion = 27.1;
+					};
+					FE0421033100000000C7954F = {
+						CreatedOnToolsVersion = 27.1;
+					};
+					FE0422083100000000C7954F = {
+						CreatedOnToolsVersion = 27.1;
+						TestTargetID = FE041F0730A02D8F00C7954F;
 					};
 				};
 			};
@@ -274,6 +384,8 @@
 				FE041F0730A02D8F00C7954F /* Fuely */,
 				FE041F1930A02DD100C7954F /* FuelyWidgetsExtension */,
 				FE041F3530A02DD800C7954F /* FuelyTests */,
+				FE0421033100000000C7954F /* FuelyWatch */,
+				FE0422083100000000C7954F /* FuelyUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -290,6 +402,16 @@
 			);
 		};
 		FE041F3430A02DD800C7954F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		FE0421063100000000C7954F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		FE0422063100000000C7954F /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			files = (
 			);
@@ -312,6 +434,16 @@
 			files = (
 			);
 		};
+		FE0421043100000000C7954F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		FE0422053100000000C7954F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -319,6 +451,16 @@
 			isa = PBXTargetDependency;
 			target = FE041F1930A02DD100C7954F /* FuelyWidgetsExtension */;
 			targetProxy = FE041F2A30A02DD200C7954F /* PBXContainerItemProxy */;
+		};
+		FE04210D3100000000C7954F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FE0421033100000000C7954F /* FuelyWatch */;
+			targetProxy = FE04210C3100000000C7954F /* PBXContainerItemProxy */;
+		};
+		FE0422073100000000C7954F /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = FE041F0730A02D8F00C7954F /* Fuely */;
+			targetProxy = FE0422013100000000C7954F /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -640,6 +782,120 @@
 			};
 			name = Release;
 		};
+		FE0421083100000000C7954F /* Debug configuration for PBXNativeTarget "FuelyWatch" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = FuelyWatch/FuelyWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Fuely;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Fuely reads your water intake to show today's progress on your watch.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Fuely saves the water you log on your watch to Apple Health.";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.afgaghifari.fuely;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.afgaghifari.fuely.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Debug;
+		};
+		FE0421093100000000C7954F /* Release configuration for PBXNativeTarget "FuelyWatch" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = FuelyWatch/FuelyWatch.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Fuely;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "Fuely reads your water intake to show today's progress on your watch.";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "Fuely saves the water you log on your watch to Apple Health.";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.afgaghifari.fuely;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.afgaghifari.fuely.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Release;
+		};
+		FE0422093100000000C7954F /* Debug configuration for PBXNativeTarget "FuelyUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.afgaghifari.fuely.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Fuely;
+			};
+			name = Debug;
+		};
+		FE04220A3100000000C7954F /* Release configuration for PBXNativeTarget "FuelyUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.afgaghifari.fuely.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Fuely;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -675,6 +931,22 @@
 			);
 			defaultConfigurationName = Release;
 		};
+		FE0421073100000000C7954F /* Build configuration list for PBXNativeTarget "FuelyWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FE0421083100000000C7954F /* Debug configuration for PBXNativeTarget "FuelyWatch" */,
+				FE0421093100000000C7954F /* Release configuration for PBXNativeTarget "FuelyWatch" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		FE04220B3100000000C7954F /* Build configuration list for PBXNativeTarget "FuelyUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FE0422093100000000C7954F /* Debug configuration for PBXNativeTarget "FuelyUITests" */,
+				FE04220A3100000000C7954F /* Release configuration for PBXNativeTarget "FuelyUITests" */,
+			);
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -696,6 +968,16 @@
 			productName = FuelyCore;
 		};
 		FE0420143100000000C7954F /* FuelyCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FE0420013100000000C7954F /* XCLocalSwiftPackageReference "FuelyCore" */;
+			productName = FuelyCore;
+		};
+		FE04210A3100000000C7954F /* FuelyCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = FE0420013100000000C7954F /* XCLocalSwiftPackageReference "FuelyCore" */;
+			productName = FuelyCore;
+		};
+		FE04220C3100000000C7954F /* FuelyCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = FE0420013100000000C7954F /* XCLocalSwiftPackageReference "FuelyCore" */;
 			productName = FuelyCore;

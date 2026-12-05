@@ -134,14 +134,18 @@ import Testing
 }
 
 @Suite struct QuickLogSupportTests {
-    @Test(arguments: [("250", 250), (" 330 ", 330), ("400ml", 400), ("400 ML", 400), ("1", 1), ("5000", 5000)])
+    @Test(arguments: [("250", 250), (" 330 ", 330), ("400ml", 400), ("400 ML", 400), ("1", 1), ("2000", 2000)])
     func validCustomAmounts(text: String, expected: Int) {
         #expect(WaterLogging.parseCustomAmount(text) == expected)
     }
 
-    @Test(arguments: ["", "0", "5001", "-5", "2.5", "abc", "12a", "٣٠٠", "99999999999999999999"])
+    @Test(arguments: ["", "0", "2001", "5000", "-5", "2.5", "abc", "12a", "٣٠٠", "99999999999999999999"])
     func invalidCustomAmounts(text: String) {
         #expect(WaterLogging.parseCustomAmount(text) == nil)
+    }
+
+    @Test func customAmountRangeIsOneToTwoLitres() {
+        #expect(WaterLogging.customAmountRangeML == 1...2000)
     }
 
     @Test func undoCandidateIsTodaysLatestEntryOnly() {

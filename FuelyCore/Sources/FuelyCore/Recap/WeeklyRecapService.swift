@@ -34,6 +34,8 @@ public struct WeeklyRecapService: Sendable {
     /// A week HealthKit couldn't be read for (e.g. phone locked) is skipped, not frozen with
     /// missing data; it is made on a later open. Nothing happens before onboarding is finished.
     public func refresh(now: Date) async throws -> WeeklyRecap? {
+        let signpost = FuelySignpost.begin("Weekly recap refresh")
+        defer { FuelySignpost.end(signpost) }
         guard let startDate = try resolveStartDate(now: now) else { return nil }
         let plan = WeeklyRecapPlanner.plan(startDate: startDate, archive: try store.weeklyRecaps(), now: now,
                                            calendar: calendar, config: config)

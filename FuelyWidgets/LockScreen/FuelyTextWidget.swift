@@ -5,7 +5,7 @@ import WidgetKit
 /// Fuely Text (DECISIONS G1): `accessoryInline`, the slot above the clock.
 /// "💧1.2L · 😴82 · 🏃2/3". Text only (inline widgets can't hold buttons).
 struct FuelyTextWidget: Widget {
-    static let kind = "FuelyText"
+    static let kind = FuelyWidgetKind.text
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: Self.kind, provider: FuelyProvider()) { entry in

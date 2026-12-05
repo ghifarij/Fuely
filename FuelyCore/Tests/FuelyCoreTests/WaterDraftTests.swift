@@ -14,7 +14,7 @@ import Testing
     }
 
     @Test func limitsSitNextToSettingsLimits() {
-        #expect(SettingsLimits.widgetDraftML == 50...2000)
+        #expect(SettingsLimits.widgetDraftML == 50...1000)
         #expect(SettingsLimits.widgetDraftStepML == 50)
         #expect(WaterDraft.lifetime == 120)
     }
@@ -28,7 +28,7 @@ import Testing
 
     @Test func startClampsTheAmountIntoTheDraftRange() {
         #expect(WaterDraft.start(settings: settings(widgetAmount: 10), now: now).amountML == 50)
-        #expect(WaterDraft.start(settings: settings(widgetAmount: 9000), now: now).amountML == 2000)
+        #expect(WaterDraft.start(settings: settings(widgetAmount: 9000), now: now).amountML == 1000)
     }
 
     // MARK: Expiry
@@ -62,7 +62,8 @@ import Testing
         #expect(draft.adjusted(by: 50).amountML == 300)
         #expect(draft.adjusted(by: -50).amountML == 200)
         #expect(WaterDraft(amountML: 50, startedAt: now).adjusted(by: -50).amountML == 50)
-        #expect(WaterDraft(amountML: 2000, startedAt: now).adjusted(by: 50).amountML == 2000)
+        #expect(WaterDraft(amountML: 1000, startedAt: now).adjusted(by: 50).amountML == 1000)
+        #expect(WaterDraft(amountML: 950, startedAt: now).adjusted(by: 50).amountML == 1000)
     }
 
     @Test func adjustSnapsOffGridAmountsToTheStep() {
@@ -74,14 +75,17 @@ import Testing
     @Test func clampRange() {
         #expect(WaterDraft.clamp(0) == 50)
         #expect(WaterDraft.clamp(-100) == 50)
-        #expect(WaterDraft.clamp(2050) == 2000)
+        #expect(WaterDraft.clamp(1050) == 1000)
+        #expect(WaterDraft.clamp(2000) == 1000)
+        #expect(WaterDraft.clamp(1000) == 1000)
         #expect(WaterDraft.clamp(400) == 400)
     }
 
     @Test func canStepTellsTheButtonsWhenToDim() {
         #expect(!WaterDraft(amountML: 50, startedAt: now).canDecrease)
         #expect(WaterDraft(amountML: 50, startedAt: now).canIncrease)
-        #expect(!WaterDraft(amountML: 2000, startedAt: now).canIncrease)
+        #expect(!WaterDraft(amountML: 1000, startedAt: now).canIncrease)
+        #expect(WaterDraft(amountML: 950, startedAt: now).canIncrease)
         #expect(WaterDraft(amountML: 250, startedAt: now).canDecrease)
     }
 
@@ -89,21 +93,6 @@ import Testing
 
     @Test func presets() {
         #expect(WaterDraft.presetsML == [150, 250, 500])
-        #expect(WaterDraft.circlePresetsML == [150, 250, 400, 500])
-    }
-
-    @Test func circleCyclesPresets() {
-        let order = [150, 250, 400, 500, 150]
-        for (from, to) in zip(order, order.dropFirst()) {
-            #expect(WaterDraft.nextCirclePreset(after: from) == to)
-        }
-    }
-
-    @Test func circleCycleFromAnOffPresetAmountGoesToTheNextLargerPreset() {
-        #expect(WaterDraft.nextCirclePreset(after: 50) == 150)
-        #expect(WaterDraft.nextCirclePreset(after: 300) == 400)
-        #expect(WaterDraft.nextCirclePreset(after: 450) == 500)
-        #expect(WaterDraft.nextCirclePreset(after: 750) == 150)
     }
 
     // MARK: Changes (what each widget button does)
@@ -123,12 +112,11 @@ import Testing
         let later = now
         #expect(WaterDraft.apply(.adjust(50), to: old, settings: settings(), now: later) == WaterDraft(amountML: 300, startedAt: later))
         #expect(WaterDraft.apply(.set(500), to: old, settings: settings(), now: later) == WaterDraft(amountML: 500, startedAt: later))
-        #expect(WaterDraft.apply(.cyclePreset, to: old, settings: settings(), now: later) == WaterDraft(amountML: 400, startedAt: later))
     }
 
     @Test func setClamps() {
         let draft = WaterDraft(amountML: 250, startedAt: now)
-        #expect(WaterDraft.apply(.set(5000), to: draft, settings: settings(), now: now)?.amountML == 2000)
+        #expect(WaterDraft.apply(.set(5000), to: draft, settings: settings(), now: now)?.amountML == 1000)
         #expect(WaterDraft.apply(.set(0), to: draft, settings: settings(), now: now)?.amountML == 50)
     }
 
@@ -140,7 +128,7 @@ import Testing
 
     @Test func editsOnAStaleOrMissingDraftAreIdle() {
         let stale = WaterDraft(amountML: 250, startedAt: now.addingTimeInterval(-121))
-        for change in [WaterDraft.Change.adjust(50), .adjust(-50), .set(500), .cyclePreset] {
+        for change in [WaterDraft.Change.adjust(50), .adjust(-50), .set(500)] {
             #expect(WaterDraft.apply(change, to: stale, settings: settings(), now: now) == nil)
             #expect(WaterDraft.apply(change, to: nil, settings: settings(), now: now) == nil)
         }

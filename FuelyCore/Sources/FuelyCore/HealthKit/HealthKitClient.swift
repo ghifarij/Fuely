@@ -7,8 +7,9 @@ public protocol HealthKitClient: Sendable {
     /// Asks for read access to water, sleep and workouts and write access to water (DECISIONS O1).
     func requestAuthorization() async throws
 
-    /// Water samples that started in `interval`, from every source. Fuely's own samples come back
-    /// with `source == .fuely` and `id` = the local entry id; other apps' as `.external(name:)`.
+    /// Water samples that started in `interval`, from every source. Fuely's own samples (written by
+    /// the iPhone app or the watch app, `WaterSampleOwnership`) come back with `source == .fuely` and
+    /// `id` = their sync identifier (the entry id); other apps' as `.external(name:)`.
     func waterEntries(in interval: DateInterval) async throws -> [WaterEntry]
 
     /// Sleep analysis samples overlapping `interval`, each with its source (Apple Watch or not).
