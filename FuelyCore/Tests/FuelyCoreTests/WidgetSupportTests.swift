@@ -168,14 +168,51 @@ import Testing
                                               draftExpiry: cal.at(2026, 11, 4, 21, 15)) == [onStep, cal.at(2026, 11, 4, 21, 15)])
     }
 
-    @Test func idleOrPastExpiryKeepsTheFullDay() {
+    @Test func idleTimelineCoversTheNextHourThenOneMoreDate() {
+        // Closing the picker (✕ / ✓) loads the Idle timeline, and WidgetKit renders every entry
+        // before the widget redraws: ~60 entries took 1–3 s on the phone. One hour of entries
+        // plus the next plan date (where `.atEnd` reloads) keeps that to at most 6.
+        let now = cal.at(2026, 11, 4, 8)
+        #expect(WidgetTimelinePlan.entryDates(from: now, window: .default, calendar: cal, draftExpiry: nil)
+                == [now, cal.at(2026, 11, 4, 8, 15), cal.at(2026, 11, 4, 8, 30), cal.at(2026, 11, 4, 8, 45),
+                    cal.at(2026, 11, 4, 9), cal.at(2026, 11, 4, 9, 15)])
+    }
+
+    @Test func idleTimelineNearTheWindowEndKeepsTheEndAndMidnight() {
+        let now = cal.at(2026, 11, 4, 21, 7)
+        #expect(WidgetTimelinePlan.entryDates(from: now, window: .default, calendar: cal, draftExpiry: nil)
+                == WidgetTimelinePlan.entryDates(from: now, window: .default, calendar: cal))
+    }
+
+    @Test func idleTimelineOutsideTheWindowJumpsToTheNextPlanDate() {
+        // Night: one entry now and one where pace starts moving again (window start / midnight).
+        #expect(WidgetTimelinePlan.entryDates(from: cal.at(2026, 11, 4, 0, 1), window: .default, calendar: cal,
+                                              draftExpiry: nil) == [cal.at(2026, 11, 4, 0, 1), cal.at(2026, 11, 4, 5)])
+        #expect(WidgetTimelinePlan.entryDates(from: cal.at(2026, 11, 4, 22), window: .default, calendar: cal,
+                                              draftExpiry: nil) == [cal.at(2026, 11, 4, 22), cal.at(2026, 11, 5)])
+    }
+
+    @Test func idleTimelineIsShortAndAPrefixOfTheFullPlanAllDay() {
+        for hour in 0..<24 {
+            for minute in stride(from: 0, to: 60, by: 7) {
+                let now = cal.at(2026, 11, 4, hour, minute)
+                let full = WidgetTimelinePlan.entryDates(from: now, window: .default, calendar: cal)
+                let idle = WidgetTimelinePlan.entryDates(from: now, window: .default, calendar: cal, draftExpiry: nil)
+                #expect(idle.count >= 2 && idle.count <= 6)
+                #expect(Array(full.prefix(idle.count)) == idle)
+                // Everything but the last date (the reload point) is within the horizon.
+                #expect(idle.dropLast().allSatisfy { $0 <= now.addingTimeInterval(WidgetTimelinePlan.idleHorizon) })
+            }
+        }
+    }
+
+    @Test func idleOrPastExpiryGivesTheIdlePlan() {
         let now = cal.at(2026, 11, 4, 21, 13)
-        let plain = WidgetTimelinePlan.entryDates(from: now, window: .default, calendar: cal)
+        let plain = WidgetTimelinePlan.entryDates(from: now, window: .default, calendar: cal, draftExpiry: nil)
         #expect(plain.count > 2)
         #expect(WidgetTimelinePlan.entryDates(from: now, window: .default, calendar: cal, draftExpiry: now) == plain)
         #expect(WidgetTimelinePlan.entryDates(from: now, window: .default, calendar: cal,
                                               draftExpiry: now.addingTimeInterval(-5)) == plain)
-        #expect(WidgetTimelinePlan.entryDates(from: now, window: .default, calendar: cal, draftExpiry: nil) == plain)
     }
 
     @Test func openPickerTimelineAcrossMidnightEndsAtTheExpiry() {
@@ -209,10 +246,11 @@ import Testing
         #expect(moments.map(\.draft) == [draft, nil])
     }
 
-    @Test func idleMomentsCoverTheDay() {
+    @Test func idleMomentsFollowTheIdlePlan() {
         let now = cal.at(2026, 11, 4, 8)
         let moments = state(draft: nil).timelineMoments(now: now, calendar: cal)
-        #expect(moments.map(\.date) == WidgetTimelinePlan.entryDates(from: now, window: .default, calendar: cal))
+        #expect(moments.map(\.date) == WidgetTimelinePlan.entryDates(from: now, window: .default, calendar: cal, draftExpiry: nil))
+        #expect(moments.count == 6)
         #expect(moments.allSatisfy { $0.draft == nil })
         // A stale draft is Idle too.
         let stale = WaterDraft(amountML: 300, startedAt: now.addingTimeInterval(-121))
@@ -252,5 +290,15 @@ import Testing
         #expect(FuelyWidgetKind.picker == ["FuelyLine", "FuelyRings", "FuelyCircle", "FuelyHome"])
         #expect(!FuelyWidgetKind.picker.contains(FuelyWidgetKind.text))
         #expect(FuelyWidgetKind.all == ["FuelyText", "FuelyLine", "FuelyRings", "FuelyCircle", "FuelyHome"])
+    }
+}
+
+@Suite struct WidgetMetricArchivingTests {
+    /// Fuely Line, Rings and Home use `WidgetMetric` as a `ForEach` id. WidgetKit archives widget
+    /// views, and a non-Encodable id made SwiftUI log "ID type is not Encodable" for every ring
+    /// of every entry (~3× slower lock screen redraws on the phone).
+    @Test func isCodable() throws {
+        let data = try JSONEncoder().encode(WidgetMetric.allCases)
+        #expect(try JSONDecoder().decode([WidgetMetric].self, from: data) == WidgetMetric.allCases)
     }
 }

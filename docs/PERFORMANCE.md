@@ -136,8 +136,14 @@ The baseline columns were measured before the widget changes of 2026-12-05 (a Re
 day before the change matched them within noise); **After** is a Release run with the changes on the
 same Mac (1 week / 1 year / 3 years). While the picker is open each timeline is now just
 "now" and the expiry (DECISIONS W6b), and a picker tap (start, − / +, preset, ✕) reloads only the
-4 widgets with a picker, not Fuely Text. ✓ and other logging still reload all 5 widgets with the full
-Idle timeline, which is unchanged.
+4 widgets with a picker, not Fuely Text. ✓ and other logging still reload all 5 widgets.
+
+*(2026-12-06)* The Idle timeline (after ✓ / ✕ / expiry) no longer runs to midnight: it covers about
+the next hour (`WidgetTimelinePlan.idleHorizon`) plus one more plan date where it reloads, so at most
+6 entries instead of ~58 (the full day took 1–3 s to render on the phone after ✕ / ✓). The widgets'
+`WidgetMetric` `ForEach` ids are now `Codable`, which stops SwiftUI's per-ring "ID type is not
+Encodable" warning when WidgetKit archives the views. The two Idle rows below are from before that
+change and were not re-measured.
 
 | | 1 week | 1 year | 3 years | After, Release |
 | --- | --- | --- | --- | --- |

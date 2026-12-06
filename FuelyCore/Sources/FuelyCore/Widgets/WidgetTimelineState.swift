@@ -41,9 +41,10 @@ public struct WidgetTimelineState: Sendable {
         public let draft: WaterDraft?
     }
 
-    /// The moments of one timeline from `now` (see `WidgetTimelinePlan.entryDates`). Idle: every
-    /// 15 min through the drinking window, then midnight. An open picker (W6b): just now and its
-    /// expiry, which draws Idle again; the widget reloads the full day after that (`.atEnd`).
+    /// The moments of one timeline from `now` (see `WidgetTimelinePlan.entryDates(…draftExpiry:)`).
+    /// Idle: every 15 min through the drinking window for about the next hour, then one more plan
+    /// date (window end / midnight outside it), where the widget reloads (`.atEnd`). An open picker
+    /// (W6b): just now and its expiry, which draws Idle again; the Idle timeline loads after that.
     public func timelineMoments(now: Date, calendar: Calendar) -> [Moment] {
         let draft = WaterDraft.active(draft, at: now)
         let dates = WidgetTimelinePlan.entryDates(from: now, window: settings.drinkingWindow, calendar: calendar,

@@ -32,7 +32,8 @@ enum FuelyTimelineLoader {
         let entries = state.timelineMoments(now: now, calendar: calendar).map {
             FuelyEntry(date: $0.date, summary: $0.summary, settings: state.settings, metric: metric, draft: $0.draft)
         }
-        // Reload after the last entry (next midnight); the app and the (+) intent also reload on writes.
+        // Reload after the last entry (about an hour ahead, or the window start / midnight outside the
+        // drinking window); the app and the widget intents also reload on writes.
         return Timeline(entries: entries, policy: .atEnd)
     }
 

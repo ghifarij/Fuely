@@ -7,7 +7,7 @@ import XCTest
 /// `HealthSync.localRetentionDays` (7) by every Health refresh, so `week` is the realistic size;
 /// `year` and `threeYears` are what the log grows to when that refresh never completes (e.g. Health
 /// sync failing for a long time).
-enum HistorySize: Int, CaseIterable, Sendable {
+enum HistorySize: Int, Sendable {
     case week = 7
     case year = 365
     case threeYears = 1095
@@ -104,12 +104,12 @@ enum PerfFixture {
     static let draftSlot = WaterDraft.Slot.lockScreen
 
     /// A store in a new temporary directory with settings, the water log, the snapshot and an open draft.
-    static func makeStore(_ size: HistorySize, allPending: Bool = false) throws -> FuelyStore {
+    static func makeStore(_ size: HistorySize) throws -> FuelyStore {
         let store = FuelyStore(directory: FileManager.default.temporaryDirectory
             .appending(path: "FuelyPerf-\(UUID().uuidString)", directoryHint: .isDirectory))
         let settings = settings
         try store.saveSettings(settings)
-        let log = waterLog(days: size.days, allPending: allPending)
+        let log = waterLog(days: size.days)
         try store.updateWaterLog { $0 = log }
         try store.saveHealthSnapshot(snapshot)
         try store.updateWaterDraft(in: draftSlot) { $0 = activeDraft }

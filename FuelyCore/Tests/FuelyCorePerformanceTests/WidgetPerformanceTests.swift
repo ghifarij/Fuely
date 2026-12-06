@@ -5,7 +5,7 @@ import XCTest
 /// What one widget picker tap costs in the widget process (docs/PERFORMANCE.md): the intent writes
 /// its side's draft (Home Screen or lock screen), then only that side's kinds reload, load the store
 /// and build a timeline (picker open: now + expiry). ✓ and other logging reload every kind, which then
-/// build the full Idle timeline until midnight. Synthetic data at three history sizes (`HistorySize`).
+/// build the Idle timeline (about the next hour). Synthetic data at three history sizes (`HistorySize`).
 ///
 /// Not part of the normal test run: only the FuelyPerformance scheme runs this target.
 final class WidgetPerformanceTests: XCTestCase {
@@ -23,8 +23,8 @@ final class WidgetPerformanceTests: XCTestCase {
     }
 
     /// The fixture's store has the picker open (`PerfFixture.activeDraft`); `idle` removes the draft.
-    private func makeStore(_ size: HistorySize, allPending: Bool = false, idle: Bool = false) throws -> FuelyStore {
-        let store = try PerfFixture.makeStore(size, allPending: allPending)
+    private func makeStore(_ size: HistorySize, idle: Bool = false) throws -> FuelyStore {
+        let store = try PerfFixture.makeStore(size)
         stores.append(store)
         if idle { try store.updateWaterDraft(in: PerfFixture.draftSlot) { $0 = nil } }
         return store
@@ -81,7 +81,7 @@ final class WidgetPerformanceTests: XCTestCase {
     func testTimelineWeek() throws { try measureTimelines(.week, count: 1) }
     func testTimelineYear() throws { try measureTimelines(.year, count: 1) }
     func testTimelineThreeYears() throws { try measureTimelines(.threeYears, count: 1) }
-    /// Idle (after ✓ / ✕, or any other reload): every 15 min until midnight.
+    /// Idle (after ✓ / ✕, or any other reload): every 15 min for about the next hour, then one more date.
     func testTimelineIdleWeek() throws { try measureTimelines(.week, count: 1, idle: true) }
     func testTimelineIdleYear() throws { try measureTimelines(.year, count: 1, idle: true) }
     func testTimelineIdleThreeYears() throws { try measureTimelines(.threeYears, count: 1, idle: true) }
@@ -115,7 +115,8 @@ final class WidgetPerformanceTests: XCTestCase {
         PerfFixture.report("size=\(size.label) timelines=\(count) picker=\(idle ? "closed" : "open") "
             + "entriesPerTimeline=\(entries) entriesPerReload=\(entries * count)")
         // Picker open: just now and the expiry (was one entry every 15 min until midnight, 59 here).
-        if !idle { XCTAssertEqual(entries, 2) } else { XCTAssertGreaterThan(entries, 2) }
+        // Idle: about an hour (was every 15 min until midnight, 59 here; 1–3 s to render on the phone).
+        if !idle { XCTAssertEqual(entries, 2) } else { XCTAssertEqual(entries, 6) }
         measure(metrics: readMetrics, options: options) {
             for _ in 0..<count {
                 guard let state = try? WidgetTimelineState.load(from: store, slot: PerfFixture.draftSlot) else { continue }
