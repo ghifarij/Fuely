@@ -8,7 +8,7 @@ struct FuelyTextWidget: Widget {
     static let kind = FuelyWidgetKind.text
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: Self.kind, provider: FuelyProvider()) { entry in
+        StaticConfiguration(kind: Self.kind, provider: FuelyProvider(kind: Self.kind)) { entry in
             FuelyTextView(entry: entry)
         }
         .configurationDisplayName("Fuely Text")

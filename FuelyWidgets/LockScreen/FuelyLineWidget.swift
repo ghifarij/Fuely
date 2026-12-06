@@ -10,7 +10,7 @@ struct FuelyLineWidget: Widget {
     static let kind = FuelyWidgetKind.line
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: Self.kind, provider: FuelyProvider()) { entry in
+        StaticConfiguration(kind: Self.kind, provider: FuelyProvider(kind: Self.kind)) { entry in
             FuelyLineView(entry: entry)
         }
         .configurationDisplayName("Fuely Line")
@@ -33,6 +33,7 @@ struct FuelyLineView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .environment(\.waterDraftSlot, .lockScreen)
         .widgetSnaps(entry: entry)
         .widgetURL(FuelyDeepLink.quickLog.url)
         .containerBackground(for: .widget) {}

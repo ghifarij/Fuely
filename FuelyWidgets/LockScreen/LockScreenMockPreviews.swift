@@ -50,7 +50,7 @@ private struct AccessoryFrame<Content: View>: View {
 /// Preview-only: not part of `FuelyWidgetsBundle`.
 struct LockScreenMockWidget: Widget {
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "FuelyLockScreenMock", provider: FuelyProvider()) { entry in
+        StaticConfiguration(kind: "FuelyLockScreenMock", provider: FuelyProvider(kind: FuelyWidgetKind.line)) { entry in
             LockScreenMockView(entry: entry)
                 .containerBackground(for: .widget) {
                     LinearGradient(colors: [Color(red: 0.05, green: 0.2, blue: 0.35), Color(red: 0.1, green: 0.35, blue: 0.45)],

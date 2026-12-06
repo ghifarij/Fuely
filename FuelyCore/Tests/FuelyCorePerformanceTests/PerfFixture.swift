@@ -100,6 +100,8 @@ enum PerfFixture {
 
     /// The picker is open: the user is tapping −/+ right now.
     static var activeDraft: WaterDraft { WaterDraft(amountML: 300, startedAt: now) }
+    /// The side whose picker is open (a picker tap reloads only that side's kinds).
+    static let draftSlot = WaterDraft.Slot.lockScreen
 
     /// A store in a new temporary directory with settings, the water log, the snapshot and an open draft.
     static func makeStore(_ size: HistorySize, allPending: Bool = false) throws -> FuelyStore {
@@ -110,7 +112,7 @@ enum PerfFixture {
         let log = waterLog(days: size.days, allPending: allPending)
         try store.updateWaterLog { $0 = log }
         try store.saveHealthSnapshot(snapshot)
-        try store.updateWaterDraft { $0 = activeDraft }
+        try store.updateWaterDraft(in: draftSlot) { $0 = activeDraft }
         return store
     }
 

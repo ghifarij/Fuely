@@ -120,20 +120,26 @@ public final class FuelyStore: Sendable {
 
     // MARK: Widget amount picker (DECISIONS W6b)
 
-    /// The stored picker draft, possibly stale. Prefer `activeWaterDraft(now:)`.
-    public func waterDraft() throws -> WaterDraft? {
-        try read(.waterDraft, default: WaterDraft?.none)
+    /// The stored picker draft of one side (Home Screen / lock screen), possibly stale. Prefer `activeWaterDraft(in:now:)`.
+    public func waterDraft(in slot: WaterDraft.Slot) throws -> WaterDraft? {
+        try read(.waterDrafts, default: WaterDrafts())[slot]
     }
 
-    /// The draft if it is still active at `now`; a stale draft reads as nil (Idle).
-    public func activeWaterDraft(now: Date) throws -> WaterDraft? {
-        WaterDraft.active(try waterDraft(), at: now)
+    /// The side's draft if it is still active at `now`; a stale draft reads as nil (Idle).
+    public func activeWaterDraft(in slot: WaterDraft.Slot, now: Date) throws -> WaterDraft? {
+        WaterDraft.active(try waterDraft(in: slot), at: now)
     }
 
-    /// Atomic read-modify-write of the picker draft (nil = Idle).
+    /// Atomic read-modify-write of one side's picker draft (nil = Idle); the other side's draft
+    /// is left as it is.
     @discardableResult
-    public func updateWaterDraft<R>(_ body: (inout WaterDraft?) throws -> R) throws -> R {
-        try update(.waterDraft, default: WaterDraft?.none, body)
+    public func updateWaterDraft<R>(in slot: WaterDraft.Slot, _ body: (inout WaterDraft?) throws -> R) throws -> R {
+        try update(.waterDrafts, default: WaterDrafts()) { drafts in
+            var draft = drafts[slot]
+            let result = try body(&draft)
+            drafts[slot] = draft
+            return result
+        }
     }
 
     // MARK: Weekly recaps (DECISIONS WR8)
@@ -163,7 +169,9 @@ public final class FuelyStore: Sendable {
         case waterLog = "water-log.json"
         case healthSnapshot = "health-snapshot.json"
         case reminders = "reminders.json"
-        case waterDraft = "water-draft.json"
+        /// One draft per side, Home Screen and lock screen (`WaterDrafts`). Replaces the old shared `water-draft.json`, which
+        /// is no longer read (a draft goes stale within 2 minutes anyway).
+        case waterDrafts = "water-drafts.json"
         case weeklyRecaps = "weekly-recaps.json"
     }
 

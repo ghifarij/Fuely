@@ -37,6 +37,7 @@ struct FuelyCircleView: View {
                     .widgetSnaps()
             }
         }
+        .environment(\.waterDraftSlot, .lockScreen)
         .widgetSnaps(entry: entry)
         .widgetURL(FuelyDeepLink.today.url)
         .containerBackground(for: .widget) { AccessoryWidgetBackground() }

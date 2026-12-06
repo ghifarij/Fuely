@@ -18,9 +18,9 @@ public enum FuelyWidgetKind {
 
     public static let all = [text, line, rings, circle, home]
 
-    /// The widgets that show the amount picker (W6b). A picker tap (start, − / +, preset, ✕)
-    /// changes only the picker, so only these reload; logging changes the totals everywhere and
-    /// reloads all of them.
+    /// The widgets that show the amount picker (W6b). The Home Screen and the lock screen each have
+    /// their own draft (`WaterDraft.Slot`): a picker tap (start, − / +, preset, ✕) changes only its
+    /// side's picker, so only that side's kinds (`WaterDraft.Slot.kinds`) reload; logging changes the totals everywhere and reloads all of them.
     public static let picker = [line, rings, circle, home]
 }
 
@@ -28,15 +28,15 @@ public enum FuelyWidgetKind {
 public enum WidgetReload {
     /// Something every widget shows changed (water logged, settings, Health refresh).
     case all
-    /// Only the amount picker changed (`FuelyWidgetKind.picker`).
-    case picker
+    /// Only these widget kinds changed (e.g. one side's amount picker, `WaterDraft.Slot.kinds`).
+    case kinds([String])
 
     public func perform() {
         switch self {
         case .all:
             WidgetCenter.shared.reloadAllTimelines()
-        case .picker:
-            for kind in FuelyWidgetKind.picker {
+        case .kinds(let kinds):
+            for kind in kinds {
                 WidgetCenter.shared.reloadTimelines(ofKind: kind)
             }
         }

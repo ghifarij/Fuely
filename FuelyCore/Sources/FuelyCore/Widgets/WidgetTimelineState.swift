@@ -7,6 +7,7 @@ public struct WidgetTimelineState: Sendable {
     public let settings: FuelySettings
     public let waterLog: WaterLog
     public let snapshot: HealthSnapshot?
+    /// The draft of the side (Home Screen / lock screen) this timeline's widget is on (see `load(from:slot:)`).
     public let draft: WaterDraft?
 
     public static let empty = WidgetTimelineState(settings: .default, waterLog: WaterLog(), snapshot: nil, draft: nil)
@@ -18,12 +19,14 @@ public struct WidgetTimelineState: Sendable {
         self.draft = draft
     }
 
-    /// Reads settings, the water log, the Health snapshot and the picker draft.
-    public static func load(from store: FuelyStore) throws -> WidgetTimelineState {
+    /// Reads settings, the water log, the Health snapshot and the picker draft of the widget's
+    /// `slot` only (nil: a widget without a picker, e.g. Fuely Text, skips the draft file).
+    public static func load(from store: FuelyStore, slot: WaterDraft.Slot?) throws -> WidgetTimelineState {
         try FuelySignpost.interval("Widget store load") {
             // An unreadable draft just means Idle; it must never hide the water total.
-            WidgetTimelineState(settings: try store.settings(), waterLog: try store.waterLog(),
-                                snapshot: try store.healthSnapshot(), draft: try? store.waterDraft())
+            let draft = slot.flatMap { try? store.waterDraft(in: $0) }
+            return WidgetTimelineState(settings: try store.settings(), waterLog: try store.waterLog(),
+                                       snapshot: try store.healthSnapshot(), draft: draft)
         }
     }
 

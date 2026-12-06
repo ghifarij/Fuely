@@ -87,13 +87,14 @@ extension WidgetRing where Content == EmptyView {
 }
 
 /// The interactive (+) on an Idle widget: opens the in-widget amount picker (DECISIONS W6b) via
-/// `StartWaterDraftIntent`, in the widget process; nothing is logged until ✓. Works only while
-/// the phone is unlocked (G6).
+/// `StartWaterDraftIntent`, in the widget process; nothing is logged until ✓. Opens only this
+/// side's picker (`waterDraftSlot`: Home Screen or lock screen). Works only while the phone is unlocked (G6).
 struct AddWaterButton<Label: View>: View {
     @ViewBuilder var label: Label
+    @Environment(\.waterDraftSlot) private var slot
 
     var body: some View {
-        Button(intent: StartWaterDraftIntent()) {
+        Button(intent: StartWaterDraftIntent(slot: slot)) {
             label
         }
         .buttonStyle(.plain)
@@ -136,4 +137,12 @@ extension View {
     func widgetTint(_ color: Color, _ mode: WidgetRenderingMode) -> some View {
         foregroundStyle(mode == .fullColor ? color : Color.primary)
     }
+}
+
+// MARK: - Picker slot
+
+extension EnvironmentValues {
+    /// Which picker the buttons below belong to (`WaterDraft.Slot`: Home Screen or lock screen),
+    /// set by each widget's root view. nil (Fuely Text, previews): the picker intents do nothing.
+    @Entry var waterDraftSlot: WaterDraft.Slot?
 }

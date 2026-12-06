@@ -191,6 +191,16 @@ import Testing
         WidgetTimelineState(settings: .default, waterLog: WaterLog(), snapshot: nil, draft: draft)
     }
 
+    @Test func eachWidgetLoadsOnlyItsSidesDraft() throws {
+        let store = makeTempStore()
+        let now = cal.at(2026, 11, 4, 8)
+        try store.updateWaterDraft(in: .home) { $0 = WaterDraft(amountML: 300, startedAt: now) }
+        #expect(try WidgetTimelineState.load(from: store, slot: .home).draft?.amountML == 300)
+        #expect(try WidgetTimelineState.load(from: store, slot: .lockScreen).draft == nil)
+        // Fuely Text has no picker.
+        #expect(try WidgetTimelineState.load(from: store, slot: nil).draft == nil)
+    }
+
     @Test func openPickerMomentsArePickerThenIdle() {
         let now = cal.at(2026, 11, 4, 8)
         let draft = WaterDraft(amountML: 300, startedAt: now.addingTimeInterval(-10))

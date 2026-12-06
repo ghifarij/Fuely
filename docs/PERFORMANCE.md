@@ -39,7 +39,7 @@ doesn't build or run them.
   History sizes: 1 week, 1 year, 3 years of ~8 drinks a day, every 30th drink deleted (tombstone),
   the last day's drinks still queued for HealthKit. About 1 minute.
   - `WidgetPerformanceTests`: store load, decode only, one timeline with the picker open and one
-    Idle, one picker tap's reload (4 picker widgets, picker open), one log's reload (5 widgets,
+    Idle, one picker tap's reload (the 3 lock screen picker widgets, picker open; a Home Screen tap reloads only Fuely Home), one log's reload (5 widgets,
     Idle, `reloadAllTimelines`), entries only (picker open / Idle), picker start / adjust, ✓ commit
     without HealthKit. The picker-open timeline tests also assert 2 entries per timeline.
   - `AppPerformanceTests`: sleep score (14 nights), a week's 7 scores, Week history (1 week,
@@ -104,8 +104,8 @@ picker has no − / +, DECISIONS W6b; the Home Screen picker still has them.)
    - os_signpost lane → expand to subsystem `com.afgaghifari.fuely`. Select the lane and open the
      **Summary: Intervals** table at the bottom: count, min, max and average per name. Per tap
      expect one `Widget intent` (`start`, `cancel`, `adjust`) with `Draft apply` and a `Store write`
-     of `water-draft.json` inside it, then one `Widget timeline` per placed widget with a picker
-     (not Fuely Text; ✓ reloads all of them), each with
+     of `water-drafts.json` inside it, then one `Widget timeline` per placed widget on the tapped
+     side (lock screen: Line, Rings, Circle; Home Screen: Fuely Home; ✓ reloads all of them), each with
      `Widget store load` and its `Store read`s. Note the duration of `Widget timeline` and
      `Store read water-log.json`, and how long after the intent the timelines start.
    - Time Profiler: select the time range of a slow tap, filter the call tree to

@@ -10,7 +10,8 @@ struct FuelyEntry: TimelineEntry {
     let settings: FuelySettings
     /// What Fuely Circle shows (G4); the other widgets ignore it.
     var metric: WidgetMetric = .water
-    /// The open amount picker (W6b), only while it is active at `date`; nil = Idle.
+    /// The open amount picker (W6b) of this widget's side (Home Screen / lock screen), only while
+    /// it is active at `date`; nil = Idle.
     var draft: WaterDraft? = nil
 }
 
@@ -21,9 +22,9 @@ enum FuelyTimelineLoader {
     /// Retry soon when the store can't be read (e.g. first unlock not yet happened).
     static let retryInterval: TimeInterval = 15 * 60
 
-    static func timeline(now: Date = .now, calendar: Calendar = .current,
+    static func timeline(slot: WaterDraft.Slot?, now: Date = .now, calendar: Calendar = .current,
                          metric: WidgetMetric = .water) -> Timeline<FuelyEntry> {
-        guard let state = loadState() else {
+        guard let state = loadState(slot: slot) else {
             let entry = FuelyEntry(date: now, summary: WidgetTimelineState.empty.summary(at: now, calendar: calendar),
                                    settings: .default, metric: metric)
             return Timeline(entries: [entry], policy: .after(now.addingTimeInterval(retryInterval)))
@@ -36,35 +37,43 @@ enum FuelyTimelineLoader {
     }
 
     /// The current entry (widget gallery / transient snapshot).
-    static func entry(now: Date = .now, calendar: Calendar = .current, metric: WidgetMetric = .water) -> FuelyEntry {
-        let state = loadState() ?? .empty
+    static func entry(slot: WaterDraft.Slot?, now: Date = .now, calendar: Calendar = .current,
+                      metric: WidgetMetric = .water) -> FuelyEntry {
+        let state = loadState(slot: slot) ?? .empty
         return FuelyEntry(date: now, summary: state.summary(at: now, calendar: calendar), settings: state.settings, metric: metric,
                           draft: WaterDraft.active(state.draft, at: now))
     }
 
-    private static func loadState() -> WidgetTimelineState? {
+    private static func loadState(slot: WaterDraft.Slot?) -> WidgetTimelineState? {
         do {
-            return try WidgetTimelineState.load(from: try FuelyStore.appGroup())
+            return try WidgetTimelineState.load(from: try FuelyStore.appGroup(), slot: slot)
         } catch {
             return nil
         }
     }
 }
 
-/// Timelines for the widgets without configuration (Text, Line, Rings, Home Screen).
+/// Timelines for the widgets without configuration (Text, Line, Rings, Home Screen). `kind` picks
+/// which picker draft the widget shows (`WaterDraft.Slot`: Home Screen or lock screen; none for Text).
 struct FuelyProvider: TimelineProvider {
+    let slot: WaterDraft.Slot?
+
+    init(kind: String) {
+        slot = WaterDraft.Slot(kind: kind)
+    }
+
     func placeholder(in context: Context) -> FuelyEntry {
         WidgetSamples.entry(.onTrack)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (FuelyEntry) -> Void) {
         if context.isPreview { return completion(WidgetSamples.entry(.onTrack)) }
-        let entry = FuelySignpost.interval("Widget entry", "\(context.family)") { FuelyTimelineLoader.entry() }
+        let entry = FuelySignpost.interval("Widget entry", "\(context.family)") { FuelyTimelineLoader.entry(slot: slot) }
         completion(entry)
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<FuelyEntry>) -> Void) {
-        let timeline = FuelySignpost.interval("Widget timeline", "\(context.family)") { FuelyTimelineLoader.timeline() }
+        let timeline = FuelySignpost.interval("Widget timeline", "\(context.family)") { FuelyTimelineLoader.timeline(slot: slot) }
         completion(timeline)
     }
 }
@@ -79,14 +88,14 @@ struct FuelyCircleProvider: AppIntentTimelineProvider {
         if context.isPreview { return WidgetSamples.entry(.onTrack, metric: configuration.metric.metric) }
         let metric = configuration.metric.metric
         return FuelySignpost.interval("Widget entry", "\(context.family) \(metric.rawValue)") {
-            FuelyTimelineLoader.entry(metric: metric)
+            FuelyTimelineLoader.entry(slot: .lockScreen, metric: metric)
         }
     }
 
     func timeline(for configuration: FuelyCircleConfiguration, in context: Context) async -> Timeline<FuelyEntry> {
         let metric = configuration.metric.metric
         return FuelySignpost.interval("Widget timeline", "\(context.family) \(metric.rawValue)") {
-            FuelyTimelineLoader.timeline(metric: metric)
+            FuelyTimelineLoader.timeline(slot: .lockScreen, metric: metric)
         }
     }
 }
