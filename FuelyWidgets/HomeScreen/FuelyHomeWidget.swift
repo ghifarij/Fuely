@@ -10,7 +10,7 @@ struct FuelyHomeWidget: Widget {
     static let kind = FuelyWidgetKind.home
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: Self.kind, provider: FuelyProvider()) { entry in
+        StaticConfiguration(kind: Self.kind, provider: FuelyProvider(kind: Self.kind)) { entry in
             FuelyHomeView(entry: entry)
         }
         .configurationDisplayName("Fuely")
@@ -33,6 +33,7 @@ struct FuelyHomeView: View {
             }
         }
         .fontDesign(.rounded)
+        .environment(\.waterDraftSlot, .home)
         .widgetSnaps(entry: entry)
         .widgetURL(FuelyDeepLink.today.url)
         .containerBackground(for: .widget) { WidgetColor.background }

@@ -15,8 +15,8 @@ final class AppPerformanceTests: XCTestCase {
         super.tearDown()
     }
 
-    private func makeStore(_ size: HistorySize, allPending: Bool = false) throws -> FuelyStore {
-        let store = try PerfFixture.makeStore(size, allPending: allPending)
+    private func makeStore(_ size: HistorySize) throws -> FuelyStore {
+        let store = try PerfFixture.makeStore(size)
         stores.append(store)
         return store
     }

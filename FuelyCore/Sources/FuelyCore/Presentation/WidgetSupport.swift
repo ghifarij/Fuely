@@ -8,22 +8,33 @@ public enum WidgetTimelinePlan {
     /// 15 minutes: pace text stays current without wasting entries.
     public static let defaultStep: TimeInterval = 15 * 60
 
-    /// `now`, then every `step` inside today's drinking window (aligned to the window start, e.g.
-    /// 05:00, 05:15, …), the window's end, and the next midnight. Strictly increasing. The
-    /// timeline should reload after the last date (`.atEnd`), i.e. just after midnight.
-    /// Outside the window pace doesn't change, so no entries are spent there.
+    /// How far ahead an Idle widget timeline reaches (see `entryDates(…draftExpiry:)`).
+    public static let idleHorizon: TimeInterval = 60 * 60
+
+    /// The dates of one widget timeline (reload `.atEnd`). WidgetKit renders every entry of a
+    /// new timeline before the widget redraws, and picker taps reload the widgets, so both cases
+    /// stay short (docs/PERFORMANCE.md):
     ///
-    /// `draftExpiry` (DECISIONS W6b): while an amount picker is open the timeline is just `now`
-    /// and the expiry, where the widget draws Idle again; with `.atEnd` WidgetKit then asks for
-    /// the full Idle timeline. Every picker tap reloads the widgets, so a short picker timeline
-    /// keeps each tap to two rendered entries per widget instead of one every 15 min until
-    /// midnight (docs/PERFORMANCE.md). No expiry, or one not after `now`: the full Idle plan.
+    /// - `draftExpiry` after `now` (DECISIONS W6b, an amount picker is open): just `now` and the
+    ///   expiry, where the widget draws Idle again and WidgetKit asks for the Idle timeline.
+    /// - Otherwise (Idle): the full-day plan (below) up to `idleHorizon` from `now`, plus the plan's next
+    ///   date, where the widget reloads: at most 6 entries in the window, `now` + the window start
+    ///   or midnight outside it. The full day (~60 entries) took 1–3 s to render on the phone
+    ///   after ✕ / ✓; this way the reloads add up to ~15 a day, well inside WidgetKit's budget.
     public static func entryDates(from now: Date, window: DrinkingWindow, calendar: Calendar,
                                   step: TimeInterval = defaultStep, draftExpiry: Date?) -> [Date] {
         if let draftExpiry, draftExpiry > now { return [now, draftExpiry] }
-        return entryDates(from: now, window: window, calendar: calendar, step: step)
+        let plan = entryDates(from: now, window: window, calendar: calendar, step: step)
+        let horizon = now.addingTimeInterval(idleHorizon)
+        // `plan[0]` is `now`; keep the dates inside the horizon, then the first one past it.
+        let inside = plan.prefix { $0 <= horizon }.count
+        return Array(plan.prefix(min(inside + 1, plan.count)))
     }
 
+    /// The full-day plan: `now`, then every `step` inside today's drinking window (aligned to the
+    /// window start, e.g. 05:00, 05:15, …), the window's end, and the next midnight. Strictly
+    /// increasing. Outside the window pace doesn't change, so no entries are spent there.
+    /// Widget timelines use the shorter `entryDates(…draftExpiry:)`.
     public static func entryDates(from now: Date, window: DrinkingWindow, calendar: Calendar,
                                   step: TimeInterval = defaultStep) -> [Date] {
         var dates = [now]
@@ -52,7 +63,9 @@ public enum WidgetTimelinePlan {
 }
 
 /// What a single-metric widget shows (Fuely Circle, DECISIONS G4).
-public enum WidgetMetric: String, CaseIterable, Sendable, Hashable {
+/// Codable because the widgets use it as a `ForEach` id: WidgetKit archives widget views, and a
+/// non-Encodable id made SwiftUI log a warning per ring per entry (slow redraws on the phone).
+public enum WidgetMetric: String, CaseIterable, Codable, Sendable, Hashable {
     case water, sleep, workouts
 }
 

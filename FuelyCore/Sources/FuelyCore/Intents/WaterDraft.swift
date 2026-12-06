@@ -7,9 +7,11 @@ import Foundation
 /// the amount); ✓ logs it and ✕ drops it. Nothing is logged before ✓.
 /// A draft lasts `lifetime` after the last tap, then every widget reads it as Idle again.
 ///
-/// One draft is shared by all widgets: they all show the picker while it is active. That is the
-/// simplest model (one tiny App Group file, no per-widget ids, which a Button intent can't learn
-/// anyway) and matches how one person uses one phone.
+/// The Home Screen and the lock screen each have their own draft (`Slot`): (+) on the Home Screen
+/// opens only the Home Screen picker, never the lock screen's, and vice versa; ✓ / ✕ close only
+/// their own side. Widgets on the same side share one draft (all lock screen widgets show the
+/// picker together, as do a small and a medium Home Screen widget). A Button intent can't learn
+/// which placed widget it came from, so the view passes its slot (from the widget kind) to it.
 public struct WaterDraft: Codable, Sendable, Hashable {
     /// The amount to log, inside `SettingsLimits.widgetDraftML`.
     public var amountML: Int
@@ -100,5 +102,58 @@ public struct WaterDraft: Codable, Sendable, Hashable {
     /// The amount ✓ should log: the active draft's, or nil (stale / no draft: log nothing).
     public static func amountToCommit(_ draft: WaterDraft?, now: Date) -> Int? {
         active(draft, at: now)?.amountML
+    }
+}
+
+extension WaterDraft {
+    /// Which picker a draft belongs to: the Home Screen's or the lock screen's.
+    /// The raw values are stored in the App Group and passed to the widget intents: never change them.
+    public enum Slot: String, Codable, CaseIterable, Sendable {
+        /// Fuely Home, small and medium.
+        case home
+        /// Fuely Line, Fuely Rings and Fuely Circle.
+        case lockScreen
+
+        /// The slot of a widget kind; nil for a widget without a picker (Fuely Text).
+        public init?(kind: String) {
+            switch kind {
+            case FuelyWidgetKind.home: self = .home
+            case FuelyWidgetKind.line, FuelyWidgetKind.rings, FuelyWidgetKind.circle: self = .lockScreen
+            default: return nil
+            }
+        }
+
+        /// The widget kinds that show this slot's picker, reloaded after a picker change in it.
+        public var kinds: [String] {
+            switch self {
+            case .home: [FuelyWidgetKind.home]
+            case .lockScreen: [FuelyWidgetKind.line, FuelyWidgetKind.rings, FuelyWidgetKind.circle]
+            }
+        }
+    }
+}
+
+/// The Home Screen and lock screen picker drafts, by `WaterDraft.Slot` (the `water-drafts.json`
+/// App Group file).
+/// Unknown slots and fields from a newer version are kept out of the way, never an error.
+public struct WaterDrafts: Codable, Sendable, Hashable {
+    private var drafts: [String: WaterDraft]
+
+    public init() {
+        drafts = [:]
+    }
+
+    public subscript(slot: WaterDraft.Slot) -> WaterDraft? {
+        get { drafts[slot.rawValue] }
+        set { drafts[slot.rawValue] = newValue }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case drafts
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        drafts = try c.decodeIfPresent([String: WaterDraft].self, forKey: .drafts) ?? [:]
     }
 }

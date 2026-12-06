@@ -3,16 +3,16 @@ import FuelyCore
 import XCTest
 
 /// What one widget picker tap costs in the widget process (docs/PERFORMANCE.md): the intent writes
-/// the draft, then each widget kind with a picker (`FuelyWidgetKind.picker`) loads the store and
-/// builds a timeline (picker open: now + expiry). ✓ and other logging reload every kind, which then
-/// build the full Idle timeline until midnight. Synthetic data at three history sizes (`HistorySize`).
+/// its side's draft (Home Screen or lock screen), then only that side's kinds reload, load the store
+/// and build a timeline (picker open: now + expiry). ✓ and other logging reload every kind, which then
+/// build the Idle timeline (about the next hour). Synthetic data at three history sizes (`HistorySize`).
 ///
 /// Not part of the normal test run: only the FuelyPerformance scheme runs this target.
 final class WidgetPerformanceTests: XCTestCase {
     /// Widget kinds that reload after a log (`reloadAllTimelines`): Text, Line, Rings, Circle, Home.
     static let allKinds = FuelyWidgetKind.all.count
-    /// Widget kinds that reload after a picker tap: Line, Rings, Circle, Home.
-    static let pickerKinds = FuelyWidgetKind.picker.count
+    /// Widget kinds that reload after a lock screen picker tap (the larger side): Line, Rings, Circle.
+    static let pickerKinds = WaterDraft.Slot.lockScreen.kinds.count
 
     private var stores: [FuelyStore] = []
 
@@ -23,10 +23,10 @@ final class WidgetPerformanceTests: XCTestCase {
     }
 
     /// The fixture's store has the picker open (`PerfFixture.activeDraft`); `idle` removes the draft.
-    private func makeStore(_ size: HistorySize, allPending: Bool = false, idle: Bool = false) throws -> FuelyStore {
-        let store = try PerfFixture.makeStore(size, allPending: allPending)
+    private func makeStore(_ size: HistorySize, idle: Bool = false) throws -> FuelyStore {
+        let store = try PerfFixture.makeStore(size)
         stores.append(store)
-        if idle { try store.updateWaterDraft { $0 = nil } }
+        if idle { try store.updateWaterDraft(in: PerfFixture.draftSlot) { $0 = nil } }
         return store
     }
 
@@ -46,13 +46,13 @@ final class WidgetPerformanceTests: XCTestCase {
 
     private func measureStoreLoad(_ size: HistorySize) throws {
         let store = try makeStore(size)
-        let state = try WidgetTimelineState.load(from: store)
+        let state = try WidgetTimelineState.load(from: store, slot: PerfFixture.draftSlot)
         let sizes = PerfFixture.fileSizes(store)
         let total = sizes.reduce(0) { $0 + $1.bytes }
         PerfFixture.report("size=\(size.label) entries=\(state.waterLog.entries.count) pending=\(state.waterLog.pending.count) "
             + "files=" + sizes.map { "\($0.name):\($0.bytes)B" }.joined(separator: ",") + " total=\(PerfFixture.kilobytes(total))")
         measure(metrics: readMetrics, options: options) {
-            _ = try? WidgetTimelineState.load(from: store)
+            _ = try? WidgetTimelineState.load(from: store, slot: PerfFixture.draftSlot)
         }
     }
 
@@ -71,7 +71,7 @@ final class WidgetPerformanceTests: XCTestCase {
         measure(metrics: readMetrics, options: options) {
             _ = try? store.settings()
             _ = try? store.healthSnapshot()
-            _ = try? store.waterDraft()
+            _ = try? store.waterDraft(in: PerfFixture.draftSlot)
         }
     }
 
@@ -81,12 +81,12 @@ final class WidgetPerformanceTests: XCTestCase {
     func testTimelineWeek() throws { try measureTimelines(.week, count: 1) }
     func testTimelineYear() throws { try measureTimelines(.year, count: 1) }
     func testTimelineThreeYears() throws { try measureTimelines(.threeYears, count: 1) }
-    /// Idle (after ✓ / ✕, or any other reload): every 15 min until midnight.
+    /// Idle (after ✓ / ✕, or any other reload): every 15 min for about the next hour, then one more date.
     func testTimelineIdleWeek() throws { try measureTimelines(.week, count: 1, idle: true) }
     func testTimelineIdleYear() throws { try measureTimelines(.year, count: 1, idle: true) }
     func testTimelineIdleThreeYears() throws { try measureTimelines(.threeYears, count: 1, idle: true) }
 
-    // MARK: One picker tap's reload (4 picker kinds, picker open) and one log's (5 kinds, Idle)
+    // MARK: One picker tap's reload (the lock screen kinds, picker open) and one log's (5 kinds, Idle)
 
     func testPickerTapReloadWeek() throws { try measureTimelines(.week, count: Self.pickerKinds) }
     func testPickerTapReloadYear() throws { try measureTimelines(.year, count: Self.pickerKinds) }
@@ -102,7 +102,7 @@ final class WidgetPerformanceTests: XCTestCase {
 
     private func measureEntriesOnly(idle: Bool) throws {
         let store = try makeStore(.threeYears, idle: idle)
-        let state = try WidgetTimelineState.load(from: store)
+        let state = try WidgetTimelineState.load(from: store, slot: PerfFixture.draftSlot)
         measure(metrics: readMetrics, options: options) {
             _ = state.timelineMoments(now: PerfFixture.now, calendar: PerfFixture.calendar)
         }
@@ -110,15 +110,16 @@ final class WidgetPerformanceTests: XCTestCase {
 
     private func measureTimelines(_ size: HistorySize, count: Int, idle: Bool = false) throws {
         let store = try makeStore(size, idle: idle)
-        let entries = try WidgetTimelineState.load(from: store)
+        let entries = try WidgetTimelineState.load(from: store, slot: PerfFixture.draftSlot)
             .timelineMoments(now: PerfFixture.now, calendar: PerfFixture.calendar).count
         PerfFixture.report("size=\(size.label) timelines=\(count) picker=\(idle ? "closed" : "open") "
             + "entriesPerTimeline=\(entries) entriesPerReload=\(entries * count)")
         // Picker open: just now and the expiry (was one entry every 15 min until midnight, 59 here).
-        if !idle { XCTAssertEqual(entries, 2) } else { XCTAssertGreaterThan(entries, 2) }
+        // Idle: about an hour (was every 15 min until midnight, 59 here; 1–3 s to render on the phone).
+        if !idle { XCTAssertEqual(entries, 2) } else { XCTAssertEqual(entries, 6) }
         measure(metrics: readMetrics, options: options) {
             for _ in 0..<count {
-                guard let state = try? WidgetTimelineState.load(from: store) else { continue }
+                guard let state = try? WidgetTimelineState.load(from: store, slot: PerfFixture.draftSlot) else { continue }
                 _ = state.timelineMoments(now: PerfFixture.now, calendar: PerfFixture.calendar)
             }
         }
@@ -129,16 +130,16 @@ final class WidgetPerformanceTests: XCTestCase {
     func testDraftStart() throws {
         let store = try makeStore(.week)
         measure(metrics: [XCTClockMetric(), XCTCPUMetric(), XCTStorageMetric()], options: options) {
-            _ = try? WaterDraftAction.apply(.start, store: store, now: PerfFixture.now, reload: false)
+            _ = try? WaterDraftAction.apply(.start, in: PerfFixture.draftSlot, store: store, now: PerfFixture.now, reload: false)
         }
     }
 
     func testDraftAdjust() throws {
         let store = try makeStore(.week)
-        try WaterDraftAction.apply(.start, store: store, now: PerfFixture.now, reload: false)
+        try WaterDraftAction.apply(.start, in: PerfFixture.draftSlot, store: store, now: PerfFixture.now, reload: false)
         var delta = 50
         measure(metrics: [XCTClockMetric(), XCTCPUMetric(), XCTStorageMetric()], options: options) {
-            _ = try? WaterDraftAction.apply(.adjust(delta), store: store, now: PerfFixture.now, reload: false)
+            _ = try? WaterDraftAction.apply(.adjust(delta), in: PerfFixture.draftSlot, store: store, now: PerfFixture.now, reload: false)
             delta = -delta
         }
     }
@@ -159,10 +160,10 @@ final class WidgetPerformanceTests: XCTestCase {
         options.invocationOptions = [.manuallyStart, .manuallyStop]
         measure(metrics: [XCTClockMetric(), XCTCPUMetric(), XCTMemoryMetric(), XCTStorageMetric()], options: options) {
             let now = PerfFixture.now
-            _ = try? WaterDraftAction.apply(.start, store: store, now: now, reload: false)
+            _ = try? WaterDraftAction.apply(.start, in: PerfFixture.draftSlot, store: store, now: now, reload: false)
             startMeasuring()
             _ = try? PerfFixture.wait {
-                guard let amount = try WaterDraftAction.takeCommit(store: store, now: now) else { return 0 }
+                guard let amount = try WaterDraftAction.takeCommit(in: PerfFixture.draftSlot, store: store, now: now) else { return 0 }
                 try await WaterLogService(store: store, healthKit: nil, calendar: calendar).log(amountML: amount, at: now)
                 await ReminderScheduler(store: store, center: PerfNotificationCenter(), calendar: calendar)
                     .rescheduleQuietly(now: now)

@@ -8,7 +8,7 @@ struct FuelyRingsWidget: Widget {
     static let kind = FuelyWidgetKind.rings
 
     var body: some WidgetConfiguration {
-        StaticConfiguration(kind: Self.kind, provider: FuelyProvider()) { entry in
+        StaticConfiguration(kind: Self.kind, provider: FuelyProvider(kind: Self.kind)) { entry in
             FuelyRingsView(entry: entry)
         }
         .configurationDisplayName("Fuely Rings")
@@ -31,6 +31,7 @@ struct FuelyRingsView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .environment(\.waterDraftSlot, .lockScreen)
         .widgetSnaps(entry: entry)
         .widgetURL(FuelyDeepLink.today.url)
         .containerBackground(for: .widget) {}

@@ -45,14 +45,15 @@ struct DraftButton<Label: View>: View {
     var control: DraftControl
     var draft: WaterDraft
     @ViewBuilder var label: Label
+    @Environment(\.waterDraftSlot) private var slot
 
     var body: some View {
         Group {
             switch control {
-            case .cancel: Button(intent: CancelWaterDraftIntent()) { label }
-            case .decrease: Button(intent: AdjustWaterDraftIntent(deltaML: -SettingsLimits.widgetDraftStepML)) { label }
-            case .increase: Button(intent: AdjustWaterDraftIntent(deltaML: SettingsLimits.widgetDraftStepML)) { label }
-            case .commit: Button(intent: CommitWaterDraftIntent()) { label }
+            case .cancel: Button(intent: CancelWaterDraftIntent(slot: slot)) { label }
+            case .decrease: Button(intent: AdjustWaterDraftIntent(deltaML: -SettingsLimits.widgetDraftStepML, slot: slot)) { label }
+            case .increase: Button(intent: AdjustWaterDraftIntent(deltaML: SettingsLimits.widgetDraftStepML, slot: slot)) { label }
+            case .commit: Button(intent: CommitWaterDraftIntent(slot: slot)) { label }
             }
         }
         .buttonStyle(.plain)
@@ -162,11 +163,12 @@ struct HomePresetChip: View {
     var amountML: Int
     var draft: WaterDraft
     @Environment(\.widgetRenderingMode) private var mode
+    @Environment(\.waterDraftSlot) private var slot
 
     private var isSelected: Bool { draft.amountML == amountML }
 
     var body: some View {
-        Button(intent: SetWaterDraftIntent(amountML: amountML)) {
+        Button(intent: SetWaterDraftIntent(amountML: amountML, slot: slot)) {
             Text(WidgetCopy.draftAmount(amountML))
                 .font(.footnote.weight(.semibold))
                 .monospacedDigit()
@@ -211,8 +213,8 @@ struct HomeDraftTitle: View {
 // MARK: - Lock screen
 
 /// Fuely Line and Fuely Rings while picking (`accessoryRectangular`): `✕   250 ml   ✓`
-/// (DECISIONS W6b). No − / +: the amount is the Settings widget amount (or the shared draft's,
-/// if a Home Screen picker changed it). ✕ is an outlined circle, ✓ a larger filled circle in the
+/// (DECISIONS W6b). No − / +: the amount is the Settings widget amount (the lock screen picker
+/// is separate from the Home Screen's, so a Home Screen −/+ never changes it). ✕ is an outlined circle, ✓ a larger filled circle in the
 /// accent group, so the two read apart in vibrant mode. Both sit in equal side columns, the full
 /// slot height, so the amount stays centred and each tap target is at least 44 × 44 pt.
 struct AccessoryDraftPicker: View {

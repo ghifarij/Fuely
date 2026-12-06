@@ -156,52 +156,136 @@ import Testing
     }
 }
 
-/// The draft in the App Group store and the work behind the picker's intents.
+/// The drafts in the App Group store and the work behind the picker's intents. The Home Screen
+/// and the lock screen (`WaterDraft.Slot`) have separate pickers: a tap on one side never opens or
+/// closes the other.
 @Suite struct WaterDraftStoreTests {
     let cal = Calendar.test()
     let store = makeTempStore()
     var now: Date { cal.at(2026, 11, 9, 14) }
 
     @Test func noDraftByDefault() throws {
-        #expect(try store.waterDraft() == nil)
-        #expect(try store.activeWaterDraft(now: now) == nil)
+        for slot in WaterDraft.Slot.allCases {
+            #expect(try store.waterDraft(in: slot) == nil)
+            #expect(try store.activeWaterDraft(in: slot, now: now) == nil)
+        }
     }
 
     @Test func applyWritesAndClearsTheDraft() throws {
-        let started = try WaterDraftAction.apply(.start, store: store, now: now, reload: false)
+        let started = try WaterDraftAction.apply(.start, in: .home, store: store, now: now, reload: false)
         #expect(started == WaterDraft(amountML: 250, startedAt: now))
-        #expect(try store.waterDraft() == started)
+        #expect(try store.waterDraft(in: .home) == started)
 
-        let bigger = try WaterDraftAction.apply(.adjust(50), store: store, now: now.addingTimeInterval(5), reload: false)
+        let bigger = try WaterDraftAction.apply(.adjust(50), in: .home, store: store,
+                                                now: now.addingTimeInterval(5), reload: false)
         #expect(bigger?.amountML == 300)
-        #expect(try store.activeWaterDraft(now: now.addingTimeInterval(10))?.amountML == 300)
+        #expect(try store.activeWaterDraft(in: .home, now: now.addingTimeInterval(10))?.amountML == 300)
 
-        #expect(try WaterDraftAction.apply(.cancel, store: store, now: now.addingTimeInterval(10), reload: false) == nil)
-        #expect(try store.waterDraft() == nil)
+        #expect(try WaterDraftAction.apply(.cancel, in: .home, store: store,
+                                           now: now.addingTimeInterval(10), reload: false) == nil)
+        #expect(try store.waterDraft(in: .home) == nil)
         #expect(try store.waterLog().entries.isEmpty)
     }
 
+    @Test func startingTheHomeScreenPickerLeavesTheLockScreenIdle() throws {
+        // The bug: (+) on the Home Screen widget opened the lock screen pickers too.
+        try WaterDraftAction.apply(.start, in: .home, store: store, now: now, reload: false)
+        #expect(try store.activeWaterDraft(in: .home, now: now) != nil)
+        #expect(try store.activeWaterDraft(in: .lockScreen, now: now) == nil)
+    }
+
+    @Test func startingTheLockScreenPickerLeavesTheHomeScreenIdle() throws {
+        try WaterDraftAction.apply(.start, in: .lockScreen, store: store, now: now, reload: false)
+        #expect(try store.activeWaterDraft(in: .lockScreen, now: now) != nil)
+        #expect(try store.activeWaterDraft(in: .home, now: now) == nil)
+    }
+
+    @Test func editsOnOneSideDoNotTouchTheOther() throws {
+        try WaterDraftAction.apply(.start, in: .home, store: store, now: now, reload: false)
+        try WaterDraftAction.apply(.start, in: .lockScreen, store: store, now: now, reload: false)
+        try WaterDraftAction.apply(.adjust(100), in: .home, store: store, now: now, reload: false)
+        // A Home Screen −/+ doesn't change the lock screen amount.
+        #expect(try store.waterDraft(in: .lockScreen)?.amountML == 250)
+        #expect(try store.waterDraft(in: .home)?.amountML == 350)
+    }
+
+    @Test func editsOnAnIdleSideStayIdle() throws {
+        try WaterDraftAction.apply(.start, in: .home, store: store, now: now, reload: false)
+        #expect(try WaterDraftAction.apply(.adjust(50), in: .lockScreen, store: store, now: now, reload: false) == nil)
+        #expect(try store.waterDraft(in: .lockScreen) == nil)
+    }
+
+    @Test func cancelClosesOnlyItsOwnSide() throws {
+        try WaterDraftAction.apply(.start, in: .home, store: store, now: now, reload: false)
+        try WaterDraftAction.apply(.start, in: .lockScreen, store: store, now: now, reload: false)
+        try WaterDraftAction.apply(.cancel, in: .lockScreen, store: store, now: now, reload: false)
+        #expect(try store.waterDraft(in: .lockScreen) == nil)
+        #expect(try store.activeWaterDraft(in: .home, now: now) != nil)
+    }
+
+    @Test func commitConsumesOnlyItsOwnSide() throws {
+        try store.updateWaterDraft(in: .home) { $0 = WaterDraft(amountML: 400, startedAt: now) }
+        try store.updateWaterDraft(in: .lockScreen) { $0 = WaterDraft(amountML: 250, startedAt: now) }
+        #expect(try WaterDraftAction.takeCommit(in: .home, store: store, now: now) == 400)
+        #expect(try store.waterDraft(in: .home) == nil)
+        #expect(try store.waterDraft(in: .lockScreen)?.amountML == 250)
+    }
+
+    @Test func commitOnAClosedSideLogsNothingWhileTheOtherIsOpen() throws {
+        try store.updateWaterDraft(in: .home) { $0 = WaterDraft(amountML: 400, startedAt: now) }
+        #expect(try WaterDraftAction.takeCommit(in: .lockScreen, store: store, now: now) == nil)
+        #expect(try store.waterDraft(in: .home)?.amountML == 400)
+    }
+
     @Test func staleDraftsReadAsIdle() throws {
-        try store.updateWaterDraft { $0 = WaterDraft(amountML: 250, startedAt: now) }
-        #expect(try store.activeWaterDraft(now: now.addingTimeInterval(121)) == nil)
+        try store.updateWaterDraft(in: .lockScreen) { $0 = WaterDraft(amountML: 250, startedAt: now) }
+        #expect(try store.activeWaterDraft(in: .lockScreen, now: now.addingTimeInterval(121)) == nil)
     }
 
     @Test func startUsesTheStoredSettingsAmount() throws {
         try store.updateSettings { $0.widgetAmountML = 450 }
-        #expect(try WaterDraftAction.apply(.start, store: store, now: now, reload: false)?.amountML == 450)
+        #expect(try WaterDraftAction.apply(.start, in: .lockScreen, store: store, now: now, reload: false)?.amountML == 450)
     }
 
     @Test func commitTakesTheDraftAndClearsIt() throws {
-        try store.updateWaterDraft { $0 = WaterDraft(amountML: 400, startedAt: now) }
-        #expect(try WaterDraftAction.takeCommit(store: store, now: now.addingTimeInterval(30)) == 400)
-        #expect(try store.waterDraft() == nil)
+        try store.updateWaterDraft(in: .home) { $0 = WaterDraft(amountML: 400, startedAt: now) }
+        #expect(try WaterDraftAction.takeCommit(in: .home, store: store, now: now.addingTimeInterval(30)) == 400)
+        #expect(try store.waterDraft(in: .home) == nil)
         // A second ✓ (double tap) logs nothing.
-        #expect(try WaterDraftAction.takeCommit(store: store, now: now.addingTimeInterval(31)) == nil)
+        #expect(try WaterDraftAction.takeCommit(in: .home, store: store, now: now.addingTimeInterval(31)) == nil)
     }
 
     @Test func commitOfAStaleDraftClearsItAndLogsNothing() throws {
-        try store.updateWaterDraft { $0 = WaterDraft(amountML: 400, startedAt: now) }
-        #expect(try WaterDraftAction.takeCommit(store: store, now: now.addingTimeInterval(500)) == nil)
-        #expect(try store.waterDraft() == nil)
+        try store.updateWaterDraft(in: .home) { $0 = WaterDraft(amountML: 400, startedAt: now) }
+        #expect(try WaterDraftAction.takeCommit(in: .home, store: store, now: now.addingTimeInterval(500)) == nil)
+        #expect(try store.waterDraft(in: .home) == nil)
+    }
+
+    @Test func slotsComeFromTheWidgetKind() {
+        #expect(WaterDraft.Slot(kind: FuelyWidgetKind.home) == .home)
+        #expect(WaterDraft.Slot(kind: FuelyWidgetKind.line) == .lockScreen)
+        #expect(WaterDraft.Slot(kind: FuelyWidgetKind.rings) == .lockScreen)
+        #expect(WaterDraft.Slot(kind: FuelyWidgetKind.circle) == .lockScreen)
+        #expect(WaterDraft.Slot(kind: FuelyWidgetKind.text) == nil)
+    }
+
+    @Test func aPickerTapReloadsOnlyItsSidesKinds() {
+        #expect(WaterDraft.Slot.home.kinds == ["FuelyHome"])
+        #expect(WaterDraft.Slot.lockScreen.kinds == ["FuelyLine", "FuelyRings", "FuelyCircle"])
+        // Together they are exactly the widgets with a picker, each on one side.
+        let kinds = WaterDraft.Slot.allCases.flatMap(\.kinds)
+        #expect(Set(kinds) == Set(FuelyWidgetKind.picker))
+        #expect(kinds.count == FuelyWidgetKind.picker.count)
+        for kind in kinds { #expect(WaterDraft.Slot(kind: kind)?.kinds.contains(kind) == true) }
+        // The raw values are stored on disk and passed to the widget intents: they never change.
+        #expect(WaterDraft.Slot.allCases.map(\.rawValue) == ["home", "lockScreen"])
+    }
+
+    @Test func draftsFileKeepsBothSidesAndIgnoresUnknownSlots() throws {
+        let json = #"{"drafts":{"home":{"amountML":300,"startedAt":0},"watch":{"amountML":100,"startedAt":0}},"future":1}"#
+        let drafts = try JSONDecoder().decode(WaterDrafts.self, from: Data(json.utf8))
+        #expect(drafts[.home]?.amountML == 300)
+        #expect(drafts[.lockScreen] == nil)
+        #expect(try JSONDecoder().decode(WaterDrafts.self, from: Data("{}".utf8)) == WaterDrafts())
     }
 }
